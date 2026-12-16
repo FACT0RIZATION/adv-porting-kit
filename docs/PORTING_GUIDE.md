@@ -779,3 +779,13 @@ free-friend-remake/docs/PORTING_GUIDE.md —— 先完整读它，再动手。
 
 - **原子写入**：先写 `*.json.tmp` 再 `fs.renameSync`，防止中途崩溃损坏存档。
 - **零闪烁同步加载 + 干净重置**：`useGameStore.ts` 启动时对 `127.0.0.1` 做同步 `GET /api/storage/*`（耗时 < 1ms）；当接口返回 `{ exists: false }`（即玩家删掉了 `save/`）时直接返回干净初始值，不回落旧 `localStorage`；仅在 `vite dev` 无 `/api/storage` 时自动回落 `localStorage`。
+
+### 15.4 SceneScript 扩展演出协议（跨引擎通用）
+
+| 指令 | 关键字段 | 说明 |
+| --- | --- | --- |
+| `chara`（单图 / 多层） | `sprite` 或 `layers: [{ asset, dx?, dy?, alpha? }]`；`position` 或精确 `(x, y)`、`scale`、`transition: 'fade'\|'slide'\|'cut'` | `layers` 以第 0 层底图底部居中为原点拼接；指定 `x` 时跳过槽位自动避让 |
+| `chara_clear` | `charaId?`、`durationMs?` | 退场指定角色或全部立绘 |
+| `bgm_stop` | `fadeOutMs?` | BGM 淡出停止 |
+| `wait` | `durationMs` | 定时停顿；Skip 模式下自动跳过，玩家提前点击立即取消 |
+| `effect` | `kind: 'shake'\|'flash'\|'hop'\|string`、`target?`、`durationMs?`、`intensity?`、`color?` | 震屏 / 闪屏 / 角色轻跳；未实现的 `kind` 自动静默降级，不报错不卡死 |

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Application, Assets, Container, Sprite, Texture } from 'pixi.js';
+import { Application, Assets, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { ActiveSprite } from '../types/game';
-import type { SpritePosition } from '../types/script';
+import type { SpriteLayer, SpritePosition } from '../types/script';
 import { useGameStore } from '../store/useGameStore';
 import { assetUrl } from '../engine/assetUrl';
 import { GAME_META } from '../data/realData';
@@ -41,13 +41,12 @@ function createMockBgTexture(asset: string): Texture {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
 
-  // Subtle architectural lines so stage feels grounded
   ctx.strokeStyle = 'rgba(255,255,255,0.14)';
   ctx.lineWidth = 2;
   ctx.strokeRect(48, 48, STAGE_WIDTH - 96, STAGE_HEIGHT - 160);
   ctx.beginPath();
-  ctx.moveTo(0, 440);
-  ctx.lineTo(STAGE_WIDTH, 440);
+  ctx.moveTo(0, Math.round(STAGE_HEIGHT * 0.73));
+  ctx.lineTo(STAGE_WIDTH, Math.round(STAGE_HEIGHT * 0.73));
   ctx.stroke();
 
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
@@ -63,70 +62,31 @@ function createMockSpriteTexture(charaId: string, spriteAsset: string): Texture 
   canvas.width = 300;
   canvas.height = 540;
   const ctx = canvas.getContext('2d')!;
-
-  const isYui = charaId === 'yui';
-  const primary = isYui ? '#f06d8d' : '#5882c8';
-  const secondary = isYui ? '#ffd7e2' : '#d6e6ff';
   const mood = spriteAsset.split('_').pop() ?? 'normal';
-
-  // Soft silhouette card
   const grad = ctx.createLinearGradient(0, 40, 0, 540);
-  grad.addColorStop(0, secondary);
-  grad.addColorStop(1, primary);
-
-  ctx.fillStyle = 'rgba(12, 14, 24, 0.35)';
-  ctx.beginPath();
-  ctx.roundRect(38, 56, 224, 476, 26);
-  ctx.fill();
+  grad.addColorStop(0, '#ffd7e2');
+  grad.addColorStop(1, '#f06d8d');
 
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.roundRect(30, 48, 240, 480, 26);
   ctx.fill();
 
-  // Head circle
   ctx.fillStyle = '#fff5ee';
   ctx.beginPath();
   ctx.arc(150, 145, 52, 0, Math.PI * 2);
   ctx.fill();
 
-  // Simple expressive eyes/mouth based on mood
-  ctx.strokeStyle = '#2b2430';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  if (mood === 'happy' || mood === 'smile') {
-    ctx.arc(132, 142, 7, Math.PI, 0);
-    ctx.moveTo(175, 142);
-    ctx.arc(168, 142, 7, Math.PI, 0);
-  } else {
-    ctx.moveTo(125, 142);
-    ctx.lineTo(139, 142);
-    ctx.moveTo(161, 142);
-    ctx.lineTo(175, 142);
-  }
-  ctx.stroke();
-
-  ctx.beginPath();
-  if (mood === 'pout') {
-    ctx.arc(150, 170, 7, Math.PI, 0);
-  } else {
-    ctx.arc(150, 162, 10, 0, Math.PI);
-  }
-  ctx.stroke();
-
-  // Label badge
   ctx.fillStyle = 'rgba(18, 20, 32, 0.85)';
   ctx.beginPath();
   ctx.roundRect(56, 248, 188, 64, 12);
   ctx.fill();
-
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 22px sans-serif';
+  ctx.font = '700 20px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(isYui ? '結衣 (Yui)' : '美琴 (Mikoto)', 150, 278);
-  ctx.fillStyle = secondary;
-  ctx.font = '500 14px monospace';
-  ctx.fillText(`expr: ${mood}`, 150, 300);
+  ctx.fillText(charaId || 'chara', 150, 278);
+  ctx.font = '500 13px monospace';
+  ctx.fillText(mood, 150, 300);
 
   return Texture.from(canvas);
 }
@@ -143,6 +103,33 @@ async function resolveTexture(asset: string, kind: 'bg' | 'chara', charaId = '')
   }
 }
 
+function spriteAssetKey(item: ActiveSprite): string {
+  if (item.layers && item.layers.length > 0) {
+    return item.layers
+      .map((l) => `${l.asset}@${l.dx ?? 0},${l.dy ?? 0},${l.alpha ?? 1}`)
+      .join('|');
+  }
+  return item.sprite ?? '';
+}
+
+function parseHexColor(color?: string): number {
+  if (!color) return 0xffffff;
+  const clean = color.replace(/^#/, '');
+  const parsed = Number.parseInt(clean, 16);
+  return Number.isFinite(parsed) ? parsed : 0xffffff;
+}
+
+interface SpriteEntry {
+  node: Container;
+  assetKey: string;
+  baseW: number;
+  targetX: number;
+  baseY: number;
+  targetAlpha: number;
+  fadeSpeed: number;
+  hop?: { elapsed: number; durationMs: number; intensity: number };
+}
+
 interface AdvStageProps {
   currentBg: string | null;
   activeSprites: ActiveSprite[];
@@ -151,16 +138,20 @@ interface AdvStageProps {
 
 export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  // 模态框（流程图/CG/BGM/存读档）覆盖全屏时停掉 Pixi ticker。
-  // 舞台被完全遮住却仍在 60fps 重绘，与上层几千个 DOM 叠加后是最典型的拖拽掉帧来源。
-  // 注意 activeModal 的「关闭」值是字符串 'none'，不是 null/undefined。
   const modalOpen = useGameStore((s) => s.activeModal !== 'none');
-  // Pixi 的 init 是异步的：初始化完成前挂载的 effect 会因图层未就绪而直接返回，
-  // 因此用 readyTick 在 renderer 就绪后重放一次背景与立绘。
+  const pendingEffects = useGameStore((s) => s.pendingEffects);
   const [readyTick, setReadyTick] = useState(0);
+
   const appRef = useRef<Application | null>(null);
+  const worldLayerRef = useRef<Container | null>(null);
   const bgLayerRef = useRef<Container | null>(null);
   const charaLayerRef = useRef<Container | null>(null);
+  const flashRectRef = useRef<Graphics | null>(null);
+
+  const shakeRef = useRef<{ elapsed: number; durationMs: number; intensity: number } | null>(null);
+  const flashRef = useRef<{ elapsed: number; durationMs: number } | null>(null);
+  const lastEffectNonceRef = useRef(0);
+
   useEffect(() => {
     const app = appRef.current;
     if (!app) return;
@@ -168,9 +159,7 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
     else app.ticker.start();
   }, [modalOpen, readyTick]);
 
-  const spriteNodesRef = useRef<Map<string, { sprite: Sprite; asset: string; targetX: number; targetAlpha: number }>>(
-    new Map()
-  );
+  const spriteNodesRef = useRef<Map<string, SpriteEntry>>(new Map());
 
   useEffect(() => {
     const host = hostRef.current;
@@ -178,12 +167,10 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
 
     let destroyed = false;
     const app = new Application();
-
     const forced = new URLSearchParams(window.location.search).get('renderer');
     const initOptions = {
       width: STAGE_WIDTH,
       height: STAGE_HEIGHT,
-      // 背景交给 CSS 渐变（见 .adv-canvas），未指定 bg 的场景不会呈现死黑层
       backgroundAlpha: 0,
       antialias: true,
       preserveDrawingBuffer: true
@@ -192,8 +179,7 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
     const boot = async () => {
       try {
         await app.init({ ...initOptions, preference: forced === 'canvas' ? 'canvas' : 'webgl' });
-      } catch (err) {
-        // WebGL 不可用（老旧显卡、无头环境）时退回 Canvas2D 渲染器，保证画面不黑。
+      } catch {
         await app.init({ ...initOptions, preference: 'canvas' });
       }
     };
@@ -210,19 +196,27 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
         host.innerHTML = '';
         host.appendChild(app.canvas);
 
+        const worldLayer = new Container();
         const bgLayer = new Container();
         const charaLayer = new Container();
-        app.stage.addChild(bgLayer, charaLayer);
+        const flashRect = new Graphics();
+        flashRect.alpha = 0;
+
+        worldLayer.addChild(bgLayer, charaLayer);
+        app.stage.addChild(worldLayer, flashRect);
+        worldLayerRef.current = worldLayer;
         bgLayerRef.current = bgLayer;
         charaLayerRef.current = charaLayer;
+        flashRectRef.current = flashRect;
 
         setReadyTick((n) => n + 1);
-        // 自检/调试用：无头截图脚本可以拿到 Pixi 实例核对 ticker 与图层状态。
         (window as unknown as { __pixiApp?: Application }).__pixiApp = app;
 
         app.ticker.add((ticker) => {
-          const dt = Math.min(ticker.deltaMS / 1000, 0.05);
-          // Smoothly crossfade background layers
+          const dtMs = Math.min(ticker.deltaMS, 50);
+          const dt = dtMs / 1000;
+
+          // 1) 背景交叉淡入淡出
           for (const child of bgLayer.children) {
             const spr = child as Sprite & { targetAlpha?: number };
             if (typeof spr.targetAlpha === 'number') {
@@ -237,14 +231,54 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
             }
           }
 
-          // Smoothly tween character sprites (alpha + X position)
+          // 2) 立绘位置 / 透明度 / 轻跳 (hop) 动画
           for (const [id, entry] of spriteNodesRef.current.entries()) {
-            entry.sprite.alpha += (entry.targetAlpha - entry.sprite.alpha) * Math.min(1, dt * 10);
-            entry.sprite.x += (entry.targetX - entry.sprite.x) * Math.min(1, dt * 10);
-            if (entry.targetAlpha === 0 && entry.sprite.alpha < 0.02) {
-              charaLayer.removeChild(entry.sprite);
-              entry.sprite.destroy();
+            entry.node.alpha += (entry.targetAlpha - entry.node.alpha) * Math.min(1, dt * entry.fadeSpeed);
+            entry.node.x += (entry.targetX - entry.node.x) * Math.min(1, dt * 10);
+            if (entry.hop) {
+              entry.hop.elapsed += dtMs;
+              const p = Math.min(1, entry.hop.elapsed / entry.hop.durationMs);
+              entry.node.y = entry.baseY - Math.sin(p * Math.PI) * entry.hop.intensity;
+              if (p >= 1) {
+                entry.node.y = entry.baseY;
+                entry.hop = undefined;
+              }
+            } else {
+              entry.node.y += (entry.baseY - entry.node.y) * Math.min(1, dt * 10);
+            }
+            if (entry.targetAlpha === 0 && entry.node.alpha < 0.02) {
+              charaLayer.removeChild(entry.node);
+              entry.node.destroy({ children: true });
               spriteNodesRef.current.delete(id);
+            }
+          }
+
+          // 3) 震屏 (shake)
+          if (shakeRef.current) {
+            const sh = shakeRef.current;
+            sh.elapsed += dtMs;
+            const p = Math.min(1, sh.elapsed / sh.durationMs);
+            if (p >= 1) {
+              worldLayer.x = 0;
+              worldLayer.y = 0;
+              shakeRef.current = null;
+            } else {
+              const decay = 1 - p;
+              const amp = sh.intensity * decay;
+              worldLayer.x = Math.sin(sh.elapsed * 0.075) * amp;
+              worldLayer.y = Math.cos(sh.elapsed * 0.11) * amp * 0.65;
+            }
+          }
+
+          // 4) 闪屏 (flash)
+          if (flashRef.current && flashRectRef.current) {
+            const fl = flashRef.current;
+            fl.elapsed += dtMs;
+            const p = Math.min(1, fl.elapsed / fl.durationMs);
+            flashRectRef.current.alpha = (1 - p) * 0.92;
+            if (p >= 1) {
+              flashRectRef.current.alpha = 0;
+              flashRef.current = null;
             }
           }
         });
@@ -255,8 +289,6 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
       destroyed = true;
       stageCanvasRef.current = null;
       spriteNodesRef.current.clear();
-      // init 尚未完成时 appRef 还是 null，此时 destroy 会因为内部 _cancelResize
-      // 未挂上而抛错；让 boot().then 里的 destroyed 分支在 init 完成后再销毁。
       if (appRef.current === app) {
         appRef.current = null;
         try {
@@ -267,6 +299,41 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
       }
     };
   }, [stageCanvasRef]);
+
+  // 触发舞台演出特效（shake / flash / hop；未知 kind 优雅降级忽略）
+  useEffect(() => {
+    if (!pendingEffects.length) return;
+    for (const ev of pendingEffects) {
+      if (ev.nonce <= lastEffectNonceRef.current) continue;
+      lastEffectNonceRef.current = ev.nonce;
+      if (ev.kind === 'shake') {
+        shakeRef.current = {
+          elapsed: 0,
+          durationMs: Math.max(60, ev.durationMs ?? 380),
+          intensity: ev.intensity ?? 10
+        };
+      } else if (ev.kind === 'flash') {
+        const rect = flashRectRef.current;
+        if (rect) {
+          rect.clear();
+          rect.rect(0, 0, STAGE_WIDTH, STAGE_HEIGHT).fill(parseHexColor(ev.color));
+          rect.alpha = 0.92;
+          flashRef.current = { elapsed: 0, durationMs: Math.max(60, ev.durationMs ?? 280) };
+        }
+      } else if (ev.kind === 'hop') {
+        const target = ev.target
+          ? spriteNodesRef.current.get(ev.target)
+          : spriteNodesRef.current.values().next().value;
+        if (target) {
+          target.hop = {
+            elapsed: 0,
+            durationMs: Math.max(80, ev.durationMs ?? 260),
+            intensity: ev.intensity ?? 22
+          };
+        }
+      }
+    }
+  }, [pendingEffects, readyTick]);
 
   // Background crossfade
   useEffect(() => {
@@ -292,7 +359,7 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
     };
   }, [currentBg, readyTick]);
 
-  // Character sprite crossfade & slide tween (含同位多角色自动避让 + 异步加载防幽灵立绘)
+  // 立绘渲染：兼容单图与多层差分拼接（layers），支持精确 (x, y) 坐标与同槽位自动避让
   useEffect(() => {
     const charaLayer = charaLayerRef.current;
     if (!charaLayer) return;
@@ -305,9 +372,10 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
       }
     }
 
-    // 同一 position 槽位出现多名角色时（常见于多立绘均落到 center），自动水平展开避免叠在一起
+    // 仅对未指定精确像素 x 的角色执行槽位自动避让
     const byPos = new Map<string, ActiveSprite[]>();
     for (const item of activeSprites) {
+      if (typeof item.x === 'number') continue;
       const key = item.position || 'center';
       const arr = byPos.get(key) ?? [];
       arr.push(item);
@@ -333,37 +401,91 @@ export function AdvStage({ currentBg, activeSprites, stageCanvasRef }: AdvStageP
     }
 
     for (const item of activeSprites) {
-      const targetX = resolvedX.get(item.charaId) ?? POSITION_X[item.position] ?? STAGE_WIDTH / 2;
+      const hasExactX = typeof item.x === 'number';
+      const rawTargetX = hasExactX
+        ? item.x!
+        : (resolvedX.get(item.charaId) ?? POSITION_X[item.position ?? 'center'] ?? STAGE_WIDTH / 2);
+      const baseY = typeof item.y === 'number' ? item.y : STAGE_HEIGHT + 6;
+      const key = spriteAssetKey(item);
+      if (!key) continue;
+
       const existing = spriteNodesRef.current.get(item.charaId);
-      if (existing && existing.asset === item.sprite) {
-        const halfW = existing.sprite.width / 2;
-        existing.targetX = Math.min(Math.max(targetX, halfW - 40), STAGE_WIDTH - halfW + 40);
+      if (existing && existing.assetKey === key) {
+        const halfW = existing.baseW / 2;
+        existing.targetX = hasExactX
+          ? rawTargetX
+          : Math.min(Math.max(rawTargetX, halfW - 40), STAGE_WIDTH - halfW + 40);
+        existing.baseY = baseY;
         existing.targetAlpha = 1;
         continue;
       }
 
-      resolveTexture(item.sprite, 'chara', item.charaId).then((tex) => {
-        if (cancelled || !charaLayerRef.current) return;
+      const layerSpecs: SpriteLayer[] =
+        item.layers && item.layers.length > 0
+          ? item.layers
+          : item.sprite
+            ? [{ asset: item.sprite }]
+            : [];
+
+      Promise.all(layerSpecs.map((l) => resolveTexture(l.asset, 'chara', item.charaId))).then((textures) => {
+        if (cancelled || !charaLayerRef.current || textures.length === 0) return;
         const prev = spriteNodesRef.current.get(item.charaId);
         if (prev) {
-          charaLayer.removeChild(prev.sprite);
-          prev.sprite.destroy();
+          charaLayer.removeChild(prev.node);
+          prev.node.destroy({ children: true });
         }
-        const spr = new Sprite(tex);
+
+        const container = new Container();
+        const baseTex = textures[0];
+        const baseW = baseTex.width || 300;
+        const baseH = baseTex.height || 540;
+
+        if (item.layers && item.layers.length > 0) {
+          // 多层差分按底图底部居中为原点拼接
+          textures.forEach((tex, idx) => {
+            const spec = layerSpecs[idx];
+            const child = new Sprite(tex);
+            child.anchor.set(0, 0);
+            child.x = -baseW / 2 + (spec.dx ?? 0);
+            child.y = -baseH + (spec.dy ?? 0);
+            if (typeof spec.alpha === 'number') child.alpha = spec.alpha;
+            container.addChild(child);
+          });
+        } else {
+          const spr = new Sprite(baseTex);
+          spr.anchor.set(0.5, 1);
+          container.addChild(spr);
+        }
+
         const maxH = STAGE_HEIGHT - 96;
-        if (spr.height > maxH) spr.scale.set(maxH / spr.height);
-        spr.anchor.set(0.5, 1);
-        spr.y = STAGE_HEIGHT + 6;
-        const halfW = spr.width / 2;
-        const safeX = Math.min(Math.max(targetX, halfW - 40), STAGE_WIDTH - halfW + 40);
-        spr.x = item.transition === 'slide' ? safeX + 45 : safeX;
-        spr.alpha = 0;
-        charaLayer.addChild(spr);
+        const finalScale =
+          typeof item.scale === 'number'
+            ? item.scale
+            : baseH > maxH
+              ? maxH / baseH
+              : 1;
+        if (finalScale !== 1) container.scale.set(finalScale);
+
+        const scaledW = baseW * finalScale;
+        const halfW = scaledW / 2;
+        const safeX = hasExactX
+          ? rawTargetX
+          : Math.min(Math.max(rawTargetX, halfW - 40), STAGE_WIDTH - halfW + 40);
+
+        container.x = item.transition === 'slide' ? safeX + 45 : safeX;
+        container.y = baseY;
+        container.alpha = item.transition === 'cut' ? 1 : 0;
+        charaLayer.addChild(container);
+
+        const fadeSpeed = item.durationMs > 0 ? Math.max(4, 3000 / item.durationMs) : 10;
         spriteNodesRef.current.set(item.charaId, {
-          sprite: spr,
-          asset: item.sprite,
+          node: container,
+          assetKey: key,
+          baseW: scaledW,
           targetX: safeX,
-          targetAlpha: 1
+          baseY,
+          targetAlpha: 1,
+          fadeSpeed
         });
       });
     }

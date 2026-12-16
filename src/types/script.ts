@@ -33,9 +33,23 @@ export interface GameMetaConfig {
   characters?: Record<string, { zh: string; jp: string }>;
 }
 
-export interface BilingualText {
-  jp: string;
-  zh: string;
+export interface SpriteLayer {
+  asset: string;
+  dx?: number;
+  dy?: number;
+  alpha?: number;
+}
+
+export type StageEffectKind = 'shake' | 'flash' | 'hop' | (string & {});
+
+export interface StageEffectEvent {
+  nonce: number;
+  kind: StageEffectKind;
+  /** hop 时指定角色 charaId；shake/flash 可省略 */
+  target?: string;
+  durationMs?: number;
+  intensity?: number;
+  color?: string;
 }
 
 export interface ChoiceOption {
@@ -65,9 +79,16 @@ export type ScriptCommand =
       id: string;
       type: 'chara';
       charaId: string;
-      sprite: string;
-      position: SpritePosition;
-      transition?: 'fade' | 'slide';
+      /** 单张整图立绘（与 layers 二选一或共用，兼容旧作） */
+      sprite?: string;
+      /** 多层差分拼接（底图 + 服装/表情/脸红差分），按顺序叠加 */
+      layers?: SpriteLayer[];
+      position?: SpritePosition;
+      /** 精确舞台像素坐标（指定时优先于 position 槽位，不参与自动避让） */
+      x?: number;
+      y?: number;
+      scale?: number;
+      transition?: 'fade' | 'slide' | 'cut';
       durationMs?: number;
     }
   | {
@@ -92,6 +113,22 @@ export type ScriptCommand =
       id: string;
       type: 'se';
       asset: string;
+    }
+  | {
+      id: string;
+      type: 'wait';
+      durationMs: number;
+    }
+  | {
+      id: string;
+      type: 'effect';
+      kind: StageEffectKind;
+      /** hop 时填目标 charaId */
+      target?: string;
+      durationMs?: number;
+      intensity?: number;
+      /** flash 颜色，默认 '#ffffff' */
+      color?: string;
     }
   | {
       id: string;

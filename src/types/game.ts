@@ -1,10 +1,14 @@
-import type { LanguageDisplayMode, SpritePosition } from './script';
+import type { LanguageDisplayMode, SpriteLayer, SpritePosition } from './script';
 
 export interface ActiveSprite {
   charaId: string;
-  sprite: string;
-  position: SpritePosition;
-  transition: 'fade' | 'slide';
+  sprite?: string;
+  layers?: SpriteLayer[];
+  position?: SpritePosition;
+  x?: number;
+  y?: number;
+  scale?: number;
+  transition: 'fade' | 'slide' | 'cut';
   durationMs: number;
 }
 

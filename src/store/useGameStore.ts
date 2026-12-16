@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ChoiceOption, SceneScript, ScriptCommand } from '../types/script';
+import type { ChoiceOption, SceneScript, ScriptCommand, StageEffectEvent } from '../types/script';
 import type { ActiveSprite, BacklogEntry, GameConfig, SaveSlotData } from '../types/game';
 import { audioManager } from '../engine/audioManager';
 import {
@@ -120,6 +120,7 @@ interface GameState {
   flags: Record<string, number | boolean>;
   currentBg: string | null;
   activeSprites: ActiveSprite[];
+  pendingEffects: StageEffectEvent[];
   currentBgm: string | null;
   currentDialogue: Extract<ScriptCommand, { type: 'dialogue' }> | null;
   currentChoice: Extract<ScriptCommand, { type: 'choice' }> | null;
@@ -161,6 +162,16 @@ interface GameState {
   isCurrentCommandRead: () => boolean;
 }
 
+let effectSeq = 0;
+let waitTimerId: number | null = null;
+
+function clearWaitTimer() {
+  if (waitTimerId !== null) {
+    window.clearTimeout(waitTimerId);
+    waitTimerId = null;
+  }
+}
+
 function executeUntilInteractive(
   scene: SceneScript,
   startIdx: number,
@@ -173,6 +184,7 @@ function executeUntilInteractive(
     readCommands: Record<string, boolean>;
     unlockedCgs: Record<string, boolean>;
     config: GameConfig;
+    isSkip?: boolean;
   }
 ) {
   let idx = startIdx;
@@ -183,12 +195,14 @@ function executeUntilInteractive(
   const backlog = [...stateSnapshot.backlog];
   const readCommands = { ...stateSnapshot.readCommands };
   const unlockedCgs = { ...stateSnapshot.unlockedCgs };
+  const triggeredEffects: StageEffectEvent[] = [];
 
   let currentDialogue: Extract<ScriptCommand, { type: 'dialogue' }> | null = null;
   let currentCommandWasRead = false;
   let currentChoice: Extract<ScriptCommand, { type: 'choice' }> | null = null;
   let endingInfo: { endingId?: string; title_jp?: string; title_zh?: string; summary_zh?: string } | null = null;
   let nextSceneJump: string | null = null;
+  let pendingWaitMs: number | null = null;
 
   let steps = 0;
   while (idx < scene.commands.length) {
@@ -206,7 +220,11 @@ function executeUntilInteractive(
       const nextSprite: ActiveSprite = {
         charaId: cmd.charaId,
         sprite: cmd.sprite,
+        layers: cmd.layers,
         position: cmd.position,
+        x: cmd.x,
+        y: cmd.y,
+        scale: cmd.scale,
         transition: cmd.transition ?? 'fade',
         durationMs: cmd.durationMs ?? 300
       };
@@ -234,6 +252,25 @@ function executeUntilInteractive(
       idx++;
     } else if (cmd.type === 'se') {
       audioManager.playSe(cmd.asset);
+      idx++;
+    } else if (cmd.type === 'wait') {
+      if (stateSnapshot.isSkip || cmd.durationMs <= 0) {
+        idx++;
+      } else {
+        pendingWaitMs = cmd.durationMs;
+        break;
+      }
+    } else if (cmd.type === 'effect') {
+      if (!stateSnapshot.isSkip) {
+        triggeredEffects.push({
+          nonce: ++effectSeq,
+          kind: cmd.kind,
+          target: cmd.target,
+          durationMs: cmd.durationMs,
+          intensity: cmd.intensity,
+          color: cmd.color
+        });
+      }
       idx++;
     } else if (cmd.type === 'set_flag') {
       Object.assign(flags, cmd.flags);
@@ -295,7 +332,7 @@ function executeUntilInteractive(
   }
 
   // 章节跑完且没有后续跳转 → 结局
-  if (!currentDialogue && !currentChoice && !endingInfo && !nextSceneJump && idx >= scene.commands.length) {
+  if (!currentDialogue && !currentChoice && !endingInfo && !nextSceneJump && pendingWaitMs === null && idx >= scene.commands.length) {
     const meta = chapterOf(scene.id);
     endingInfo = {
       endingId: scene.id,
@@ -310,6 +347,8 @@ function executeUntilInteractive(
     flags,
     currentBg,
     activeSprites,
+    triggeredEffects,
+    pendingWaitMs,
     currentBgm,
     currentDialogue,
     currentCommandWasRead,
@@ -376,6 +415,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   flags: {},
   currentBg: null,
   activeSprites: [],
+  pendingEffects: [],
   currentBgm: null,
   currentDialogue: null,
   currentChoice: null,
@@ -413,6 +453,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return;
       }
       const state = get();
+      clearWaitTimer();
       audioManager.stopVoice();
       audioManager.stopSe();
 
@@ -426,7 +467,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         backlog: curOpts?.fresh ? [] : state.backlog,
         readCommands: state.readCommands,
         unlockedCgs: state.unlockedCgs,
-        config: state.config
+        config: state.config,
+        isSkip: false
       });
 
       persistRead({
@@ -454,6 +496,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         flags: result.flags,
         currentBg: result.currentBg,
         activeSprites: result.activeSprites,
+        pendingEffects: result.triggeredEffects,
         currentBgm: result.currentBgm,
         currentDialogue: result.currentDialogue,
         currentCommandWasRead: result.currentCommandWasRead,
@@ -464,11 +507,18 @@ export const useGameStore = create<GameState>((set, get) => ({
         unlockedScenes,
         unlockedCgs: result.unlockedCgs
       });
+      if (result.pendingWaitMs !== null) {
+        waitTimerId = window.setTimeout(() => {
+          waitTimerId = null;
+          get().advance();
+        }, result.pendingWaitMs);
+      }
       return;
     }
   },
 
   returnToTitle: () => {
+    clearWaitTimer();
     audioManager.stopBgm();
     audioManager.stopVoice();
     audioManager.stopSe();
@@ -492,6 +542,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const scene = sceneMap.get(state.currentSceneId);
     if (!scene) return;
 
+    clearWaitTimer();
     audioManager.stopVoice();
     audioManager.stopSe();
 
@@ -503,7 +554,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       backlog: state.backlog,
       readCommands: state.readCommands,
       unlockedCgs: state.unlockedCgs,
-      config: state.config
+      config: state.config,
+      isSkip: state.isSkip
     });
 
     if (result.nextSceneJump) {
@@ -522,6 +574,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       flags: result.flags,
       currentBg: result.currentBg,
       activeSprites: result.activeSprites,
+      pendingEffects: result.triggeredEffects,
       currentBgm: result.currentBgm,
       currentDialogue: result.currentDialogue,
       currentCommandWasRead: result.currentCommandWasRead,
@@ -532,6 +585,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       unlockedCgs: result.unlockedCgs,
       ...(result.currentChoice || result.endingInfo ? { isAuto: false, isSkip: false } : {})
     });
+    if (result.pendingWaitMs !== null) {
+      waitTimerId = window.setTimeout(() => {
+        waitTimerId = null;
+        get().advance();
+      }, result.pendingWaitMs);
+    }
   },
 
   selectChoice: (option) => {
@@ -590,7 +649,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         const next: ActiveSprite = {
           charaId: c.charaId,
           sprite: c.sprite,
+          layers: c.layers,
           position: c.position,
+          x: c.x,
+          y: c.y,
+          scale: c.scale,
           transition: c.transition ?? 'fade',
           durationMs: c.durationMs ?? 300
         };
