@@ -16,41 +16,41 @@
 | --- | --- | --- |
 | `src/`（components / stage / store / types / data） | 引擎本体 | 全部重写 |
 | `tools/` | 解包、解析、素材、对齐、打包、验证 | 重做管线 |
-| `electron/` + `tools/package-win.mjs` | 桌面运行时与打包 | 重新摸索打包 |
+| `electron/` + `tools/release/package-win.mjs` | 桌面运行时与打包 | 重新摸索打包 |
 | `node_modules/` | 依赖（含 electron 二进制 180MB） | `npm install` 重来，且要能联网 |
 
 `docs/` 一定要留（手册本体）。`shots/` 已随上一作清空，新作调完后自己截图当基准。
 
 ---
 
-## 1. 解包
+## 1. 解包（按原版引擎选对应适配器）
 
 ```bash
-node tools/unpack-packdat.mjs --input "<新作解包目录>" --out unpacked
+# PACKDAT / PACKDAT.2 系（Noesis / F&C）
+node tools/adapters/packdat/unpack-packdat.mjs --input "<新作目录>" --out unpacked
+# IGA0 系（IG Studio / Innocent Grey）
+node tools/adapters/ig-iga/unpack-iga.mjs --input "<新作目录>" --out unpacked
 ```
 
-产物：`unpacked/script/*.s`（剧本）、`unpacked/asset/bg|chara|se|bgm|voice/`（原始 BMP/OGG）。
+产物：`unpacked/script/*`（剧本）、`unpacked/asset/bg|chara|se|bgm|voice/`（原始素材）。
 
-如果新作的索引结构不是 `PACKDAT.2`，看 `PORTING_GUIDE.md` §2 的索引布局再改
-`unpack-packdat.mjs` —— 需要改的通常只有头部字段偏移和两种加密是否启用。
+其他引擎（Kirikiri、BGI、Artemis、NeXAS 等）直接用 GARbro 或在 `tools/adapters/<engine>/` 新建适配器解包即可。
 
 ---
 
-## 2. 先跑「只报告不落地」的解析
+## 2. 解析剧本为标准 `SceneScript` JSON（先 `--report` 自检）
 
 ```bash
-node tools/parse-script-v2.mjs --input unpacked/script --out src/data/real/scenes --report
+# u16 opcode 系（PACKDAT）
+node tools/adapters/packdat/parse-script-v2.mjs --input unpacked/script --out src/data/real/scenes --report
+# u8 opcode 系（IG Studio）
+node tools/adapters/ig-iga/parse-igscript.mjs --in unpacked/script --encoding cp932 --stats --out src/data/real/scenes
 ```
 
-`--report` 会打印**未识别 opcode 的直方图**。这一步是整条链上最关键的自检：
+`--report` / `--stats` 会打印**未识别 opcode 的直方图**（关键自检）：
 
-- 未识别项应该只剩零星几条（本作是 `0x080C` 之类的行号/调试指令）。
-- 如果某个 `0x04xx` / `0x08xx` 反复出现几十上百次，说明新作多了一条指令 →
-  在 `parse-script-v2.mjs` 的 `switch` 里加一个 case（照 `PORTING_GUIDE.md` §4.2 的表），
-  再跑一次，直到报告干净。**别跳过这一步**：漏一条指令会导致某条线在某个场景静默断掉，
-  而不是报错。
-
-确认没问题后去掉 `--report`，正式写 `src/data/real/scenes/*.json`。
+- 未识别项应只剩零星调试指令；若某 opcode 高频出现，补进对应适配器再跑一遍，验收标准为全部文件恰好走到 EOF（`tailDirty = 0`）。
+- 确认干净后去掉 `--report`，正式输出标准 JSON 到 `src/data/real/scenes/*.json`。
 
 ---
 
@@ -140,14 +140,13 @@ npm run verify:package -- --app "<目标目录>/resources/app"
 
 ---
 
-## 附：要改的参数就这几个
+## 附：要改的东西就这几处（`src/` 零改动）
 
-`PORTING_GUIDE.md` §9 有完整表格。实际动手时最常改的是：
+`PORTING_GUIDE.md` §9 有完整表格。换任何引擎的新作只需改数据与适配器参数：
 
-- 解包输入/输出路径（步骤 1）
-- `parse-script-v2.mjs` 的 opcode 表（步骤 2，按 `--report` 补）
-- `convert-bmp.mjs` 的文件名映射 + `alpha-key.ps1` 的阈值（步骤 3）
-- `build-real-data.mjs` 的 `CHAPTERS` 与 `RouteId`（步骤 4）
-- 打包脚本里的产物名（步骤 7）
+- 适配器输入/输出路径与 opcode 表（`tools/adapters/<engine>/`，步骤 1–2）
+- `src/data/real/meta.json`（`gameId`、`resolution`、`startSceneId`、`titleBg`、`flowchartTheme`、`cgPattern`、`routes`、`characters`、`assetPipeline`、`bgmLoops`，步骤 3–4）
+- `src/data/real/chapters.json`（各场景标题、简介与 `route` 归属，可选）
+- `npm run package -- --out "<目录>" --name "<游戏名>"` 的打包参数（步骤 7）
 
-其余（播放器、双语排版、柚子社多主题流程图、右键交互、Backlog 单句回跳、根目录 `save/` 存档、双立绘防重叠、SE 实时音量与停止、鉴赏、设置、启动器、验证脚本）都是通吃的。
+其余（`src/` 全部源码、双语排版、柚子社六主题流程图、右键交互、Backlog 单句回跳、根目录 `save/` 存档、双立绘防重叠、SE 实时音量与停止、通用后处理 `npm run post:all`、启动器与验证脚本）全部通吃，**不要硬改 `src/`**。

@@ -517,41 +517,37 @@ App 里的调试深链（生产包也生效，方便远程排查）：
 
 ## 9. 换一部游戏：执行清单
 
-### 9.1 三条命令跑通全流程
+### 9.1 标准命令流
 
 ```bash
-cd free-friend-remake
+cd adv-porting-kit
 npm install
-npm run pipeline      # unpack → convert → data → jp → assets:png → assets:alpha
+# 1) 用对应引擎适配器解包并产出 src/data/real/scenes/*.json（见 tools/adapters/<engine>/）
+# 2) 按 src/data/real/meta.json 的 assetPipeline 预处理素材：
+npm run assets:prepare -- --in "<解包素材目录>" --out public/assets
+# 3) 跑通用后处理（文本净化 → 双语统计 → 生成 index/flowchart/gallery → 素材 404 扫描）：
+npm run post:all
+# 4) 构建预览与打包：
 npm run build && npm run preview -- --port 5199
+npm run package -- --out "<目标目录>" --name "<游戏名>"
 ```
 
-> ⚠ **先做完 §4.5 的格式重推，再跑这条 pipeline。** `npm run pipeline` 里挂的 parser 是上一作的表，
-> 换作后它不会报错，只会**安静地把剧本切错**（本文档 §4.5 的 Cure Girl 案例就是这么丢了两天）。
-> 顺序永远是：`probe-ops` → `parse --stats` → `tailDirty = 0` → 再进 pipeline。
+> ⚠ 换作解析二进制脚本前，务必先用 `probe-ops` / `--report` / `--stats` 核验字节格式，确保所有文件 `tailDirty = 0`，再跑 `npm run post:all`。
 
-### 9.2 必须替换的参数（按顺序核对）
+### 9.2 换作清单（`src/` 零改动）
 
 | # | 位置 | 改什么 |
 | --- | --- | --- |
-| 0 | `tools/ops-table.json` | **先重推**：opcode 宽度、`len` 是否含文本、strlen 的位置（§4.6）。这是所有后续步骤的地基 |
-| 1 | `tools/unpack-packdat.mjs` | `--input` 指向新作根目录；若 `PACKDAT` 版本号变了，先复核 §2.1 的索引布局 |
-| 2 | `tools/parse-script-v2.mjs`（u16 型）或 `tools/parse-igscript.mjs`（u8 型） | `--encoding`（GBK / cp932）；§4.2 的表只对 frifure 有效，换作必须按 §4.5 重推 |
-| 3 | `src/data/real/chapters.json` | 章节标题（中日）+ `route` 归属 |
-| 4 | `src/data/realData.ts` | `START_SCENE_ID`、route 颜色/名称表、结局列表 |
-| 5 | `src/components/ConfigModal.tsx` | 角色语音静音列表（`yui/kur/nis` → 新作角色） |
-| 6 | `src/stage/AdvStage.tsx` | 舞台尺寸（仍 800×600 则不动）、立绘档位坐标 |
-| 7 | `tools/package-win.mjs` | `--name`（exe 名）、`说明.txt` 文案、标题 |
-| 8 | `index.html` / `README.md` | 标题、简介、素材统计 |
+| 1 | `tools/adapters/<engine>/` | 选对应引擎适配器（`packdat` / `ig-iga` / `nexas` 或新建目录），只负责解包与转标准 `SceneScript` JSON；IG/Noesis 系先重推 `ops-table.json` |
+| 2 | `src/data/real/meta.json` | **单一配置入口**：填写 `gameId`（存储前缀）、`title_zh/title_jp/subtitle/footer`、`resolution`（自动驱动 Pixi 与 CSS 比例）、`startSceneId`、`titleBg`、`flowchartTheme`、`cgPattern`、`routes`、`characters`（自动驱动语音静音表）、`assetPipeline`、`bgmLoops` |
+| 3 | `src/data/real/chapters.json` | 可选：覆盖各场景的中日标题、简介与 `route` 归属 |
+| 4 | `npm run package` 参数 | 传 `--out "<目标目录>" --name "<游戏名>"` |
 
+### 9.3 换作后绝对不需要改的部分（直接复用）
 
-### 9.3 换作后仍然有效的部分（不要重写）
-
-- `electron/main.cjs` + `electron/server.cjs`（本地 http + Range + SPA 兜底 + 便携 userData）
-- `tools/{cdp-shot,cdp-attach,verify-package,package-win}.mjs`
-- `src/store/useGameStore.ts` 的全部 action（只依赖 §5 的 schema）
-- `src/components/*` 的所有 UI（只依赖 schema 字段名）
-- `src/styles/adv.css`（整体视觉）
+- **`src/` 全部源码**：`realData.ts`、`types/script.ts`、`store/useGameStore.ts`、`stage/AdvStage.tsx`、`engine/audioManager.ts`、`components/*`、`styles/*`（均已由 `meta.json` 驱动）
+- `electron/main.cjs` + `electron/server.cjs`（固定本地端口 + `/api/storage/*` 根目录 `save/` 存档）
+- `tools/pipeline/*`（通用后处理）、`tools/media/prepare-assets.mjs`、`tools/release/*`（打包、签名、截图、自检）
 
 ---
 
