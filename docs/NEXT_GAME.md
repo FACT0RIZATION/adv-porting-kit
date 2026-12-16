@@ -56,20 +56,13 @@ node tools/parse-script-v2.mjs --input unpacked/script --out src/data/real/scene
 
 ## 3. 素材落地
 
-```bash
-pwsh -File tools/convert-bmp.ps1 -In <解包目录>\asset -Out public/assets   # BMP → PNG
-```
-
-立绘要去黑底（原版立绘是不带 alpha 的黑底 BMP）：
+在 `src/data/real/meta.json` 配好 `assetPipeline`（自带 Alpha 的 PNG/WebP 设 `alphaKey: false`；黑底 BMP 设 `alphaKey: true`；需统一转 OGG 设 `audioTranscodeToOgg: true`），然后执行统一入口：
 
 ```bash
-pwsh -File tools/alpha-key.ps1 -Dir public/assets/chara
+npm run assets:prepare -- --in "<解包目录>/asset" --out public/assets
 ```
 
-关键点（血泪）：立绘的透明区**不是纯黑**，不能只做阈值。用泛洪（从边缘往里扩）
-再配合 alpha 阈值，见 `PORTING_GUIDE.md` §3.2。做完抽查一张：四角 alpha=0、脸中心 alpha=255。
-
-素材命名规则如果和新作不同，只改这两个脚本里的路径映射，别动引擎。
+若原版是黑底无 Alpha 的 BMP 立绘，`alphaKey: true` 会自动调用 `tools/media/alpha-key.ps1`（泛洪去黑底，详见 `PORTING_GUIDE.md` §3.2）；做完抽查 1 张立绘四角 alpha=0、脸中心 alpha=255。
 
 ---
 
@@ -79,26 +72,24 @@ pwsh -File tools/alpha-key.ps1 -Dir public/assets/chara
 
 | 文件 | 改什么 |
 | --- | --- |
-| `src/data/real/meta.json` | `gameId`（存储前缀）、`title_zh/title_jp/subtitle/footer`、`resolution`（`{width,height}` 动态驱动 Pixi 与 CSS 比例）、`startSceneId`、`titleBg`、`flowchartTheme`（6 主题）、`cgPattern`、`routes`（任意路线表）、`characters`（语音静音表） |
-| `tools/build-real-data.mjs` | `CHAPTERS`（每个 sceneId 的中日标题 + 简介 + 所属路线） |
-| `src/data/real/chapters.json` | 由上一步生成，一般不用手改 |
+| `src/data/real/meta.json` | `gameId`、`title_zh/title_jp/subtitle/footer`、`resolution`、`startSceneId`、`titleBg`、`flowchartTheme`、`cgPattern`、`routes`、`characters`、`assetPipeline`、`bgmLoops` |
+| `src/data/real/chapters.json` | 各 `sceneId` 的中日标题、简介与所属路线（可选，缺省回退场景内标题） |
+| `npm run post:all` | 一键跑通用后处理：文本净化繁简统一（`sanitize-text`）→ 双语统计（`align-bilingual`）→ 自动生成 `index/flowchart/gallery`（`build-indexes`）→ 素材 404 全量扫描（`check-assets`） |
 
 选项分支不需要手工标注：解析器从「一个场景末尾有多条 jump」推断出 choice，
 运行时按 `flowchart.json` 里 branch 节点的出边顺序配对文案（`PORTING_GUIDE.md` §4.3）。
 
 ---
 
-## 5. 日文原文对齐（可跳过，但跳过就没有双语）
+## 5. 双语与后处理验收
+
+完成适配器输出 `src/data/real/scenes/*.json`（及可选 `translations/*.json`）后，直接跑通用后处理：
 
 ```bash
-node tools/jp-pipeline.mjs
+npm run post:all
 ```
 
-它做三件事：解日文原版 → 按 `sceneId + 序号` 配对 → 写 `src/data/real/translations/*.json`。
-配对率应该接近 100%（本作 7867/7867）；掉到 90% 以下通常是章节切分点不同，
-去 `PORTING_GUIDE.md` §6 看「按 commandId 配对 vs 按序号配对」的取舍。
-
-译文里的换行用 `＄` 占位再转 `\n`，这是原版引擎的约定 —— 别在 JSON 里直接写 `\n`。
+验收两项：`[bilingual]` 双语覆盖率接近 100%，`[check-assets]` 缺失素材为 `0`。
 
 ---
 
@@ -120,7 +111,7 @@ npm run build && npm start
 批量截图（无头 Edge + CDP）：
 
 ```bash
-node tools/cdp-shot.mjs "http://localhost:5173/?scene=<id>&ff=40" shots/x.png 4500
+npm run shot -- "http://localhost:5173/?scene=<id>&ff=40" shots/x.png 4500
 ```
 
 验收看四件事：背景在、立绘不透底且在框内、双语两行不溢出、流程图节点标题可读
@@ -131,7 +122,8 @@ node tools/cdp-shot.mjs "http://localhost:5173/?scene=<id>&ff=40" shots/x.png 45
 ## 7. 打包
 
 ```bash
-node tools/package-win.mjs
+npm run package -- --out "<目标目录>" --name "<游戏名>"
+npm run verify:package -- --app "<目标目录>/resources/app"
 ```
 
 两条硬约束（违反就双击闪退，且没有任何日志）：
