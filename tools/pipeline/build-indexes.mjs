@@ -56,7 +56,16 @@ for (const sc of scenes) {
       }
     } else if (cmd.type === 'bgm' && cmd.asset && !cmd.asset.startsWith('mock://')) {
       const id = cmd.asset.split('/').pop().replace(/\.[^.]+$/, '');
-      if (!bgmMap.has(id)) bgmMap.set(id, { id, title: id, asset: cmd.asset });
+      const loopMeta = meta.bgmLoops?.[id] ?? meta.bgmLoops?.[id.toLowerCase()];
+      if (!bgmMap.has(id)) {
+        bgmMap.set(id, {
+          id,
+          title: id,
+          asset: cmd.asset,
+          ...(cmd.loopStart !== undefined ? { loopStart: cmd.loopStart } : loopMeta?.loopStart !== undefined ? { loopStart: loopMeta.loopStart } : {}),
+          ...(cmd.loopEnd !== undefined ? { loopEnd: cmd.loopEnd } : loopMeta?.loopEnd !== undefined ? { loopEnd: loopMeta.loopEnd } : {})
+        });
+      }
     } else if (cmd.type === 'dialogue') {
       dialogueCount++;
       if (!firstSummaryZh && cmd.text_zh) firstSummaryZh = String(cmd.text_zh).slice(0, 60);

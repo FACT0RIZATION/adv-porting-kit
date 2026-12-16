@@ -13,6 +13,7 @@
     "post:indexes": "node tools/pipeline/build-indexes.mjs",
     "post:assets": "node tools/pipeline/check-assets.mjs",
     "post:all": "npm run post:sanitize && npm run post:bilingual && npm run post:indexes && npm run post:assets",
+    "assets:prepare": "node tools/media/prepare-assets.mjs",
     "assets:png": "powershell -ExecutionPolicy Bypass -File tools/media/convert-bmp.ps1",
     "assets:alpha": "powershell -ExecutionPolicy Bypass -File tools/media/alpha-key.ps1",
     "shot": "node tools/release/cdp-shot.mjs",

@@ -110,9 +110,20 @@ export const GAME_META = (() => {
     flowchartTheme: RAW_META.flowchartTheme || 'crimson',
     cgPattern: RAW_META.cgPattern || '^((?:e\\d{3}|ev_[0-9a-z_]+|cg_[0-9a-z_]+))',
     routes: { ...DEFAULT_ROUTES, ...(RAW_META.routes ?? {}) },
-    characters: RAW_META.characters ?? {}
+    characters: RAW_META.characters ?? {},
+    assetPipeline: {
+      alphaKey: Boolean(RAW_META.assetPipeline?.alphaKey),
+      audioTranscodeToOgg: Boolean(RAW_META.assetPipeline?.audioTranscodeToOgg),
+      audioBitrate: RAW_META.assetPipeline?.audioBitrate || '128k'
+    },
+    bgmLoops: RAW_META.bgmLoops ?? {}
   };
 })();
+
+export function getBgmLoopPoints(asset: string): { loopStart?: number; loopEnd?: number } | undefined {
+  const id = (asset.split('/').pop() ?? '').replace(/\.[^.]+$/, '');
+  return GAME_META.bgmLoops[id] ?? GAME_META.bgmLoops[id.toLowerCase()];
+}
 
 export const START_SCENE_ID = GAME_META.startSceneId;
 export const ENDING_IDS = INDEX.endings;

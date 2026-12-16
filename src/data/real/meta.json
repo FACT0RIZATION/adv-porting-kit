@@ -12,5 +12,11 @@
   "routes": {
     "common": { "zh": "共通线", "jp": "共通ルート", "color": "#8ea3c4" }
   },
-  "characters": {}
+  "characters": {},
+  "assetPipeline": {
+    "alphaKey": false,
+    "audioTranscodeToOgg": false,
+    "audioBitrate": "128k"
+  },
+  "bgmLoops": {}
 }

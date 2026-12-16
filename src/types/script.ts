@@ -10,6 +10,22 @@ export interface RouteMeta {
   color: string;
 }
 
+export interface AssetPipelineConfig {
+  /** 立绘是否需要去黑底（24-bit 不透明黑底 BMP 设为 true；自带 Alpha 的 PNG/WebP 保持 false） */
+  alphaKey?: boolean;
+  /** 是否把 WAV/MP3/OPUS 等音频统一转码为 OGG（需要本机 ffmpeg；false 则直通保留原格式） */
+  audioTranscodeToOgg?: boolean;
+  /** 转码 OGG 码率，默认 "128k" */
+  audioBitrate?: string;
+}
+
+export interface BgmLoopPoints {
+  /** 循环起点（秒），跳过前奏 */
+  loopStart?: number;
+  /** 循环终点（秒），缺省为曲尾 */
+  loopEnd?: number;
+}
+
 export interface GameMetaConfig {
   /** 作品唯一标识（用于 localStorage 键前缀，避免不同作品串档） */
   gameId?: string;
@@ -31,6 +47,10 @@ export interface GameMetaConfig {
   routes?: Record<string, RouteMeta>;
   /** 带语音的角色字典（供设置页单角色静音列表使用） */
   characters?: Record<string, { zh: string; jp: string }>;
+  /** 素材预处理策略（供 tools/media/prepare-assets.mjs 读取） */
+  assetPipeline?: AssetPipelineConfig;
+  /** 按 BGM 文件名（不含扩展名）声明循环点，供无内嵌 loop tag 时回退 */
+  bgmLoops?: Record<string, BgmLoopPoints>;
 }
 
 export interface SpriteLayer {
@@ -103,6 +123,10 @@ export type ScriptCommand =
       asset: string;
       loop?: boolean;
       fadeInMs?: number;
+      /** 无缝循环起点（秒） */
+      loopStart?: number;
+      /** 无缝循环终点（秒） */
+      loopEnd?: number;
     }
   | {
       id: string;
@@ -238,6 +262,8 @@ export interface BgmEntry {
   id: string;
   title: string;
   asset: string;
+  loopStart?: number;
+  loopEnd?: number;
 }
 
 export interface GalleryData {

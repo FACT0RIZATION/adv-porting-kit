@@ -786,6 +786,7 @@ free-friend-remake/docs/PORTING_GUIDE.md —— 先完整读它，再动手。
 | --- | --- | --- |
 | `chara`（单图 / 多层） | `sprite` 或 `layers: [{ asset, dx?, dy?, alpha? }]`；`position` 或精确 `(x, y)`、`scale`、`transition: 'fade'\|'slide'\|'cut'` | `layers` 以第 0 层底图底部居中为原点拼接；指定 `x` 时跳过槽位自动避让 |
 | `chara_clear` | `charaId?`、`durationMs?` | 退场指定角色或全部立绘 |
+| `bgm` | `asset`、`fadeInMs?`、`loopStart?`、`loopEnd?`（秒） | 支持跳过前奏的无缝循环；脚本未写时自动回退读 `meta.json.bgmLoops[id]` |
 | `bgm_stop` | `fadeOutMs?` | BGM 淡出停止 |
 | `wait` | `durationMs` | 定时停顿；Skip 模式下自动跳过，玩家提前点击立即取消 |
 | `effect` | `kind: 'shake'\|'flash'\|'hop'\|string`、`target?`、`durationMs?`、`intensity?`、`color?` | 震屏 / 闪屏 / 角色轻跳；未实现的 `kind` 自动静默降级，不报错不卡死 |

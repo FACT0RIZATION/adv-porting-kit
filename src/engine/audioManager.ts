@@ -18,10 +18,30 @@ class AudioManager {
   private voiceVol = 0.85;
   private bgmLoop = true;
   private bgmFadeTimer: number | null = null;
+  private bgmLoopTimer: number | null = null;
+  private bgmLoopOpts: { loopStart?: number; loopEnd?: number } | null = null;
+
+  private clearBgmLoopWatcher() {
+    if (this.bgmLoopTimer !== null) {
+      clearInterval(this.bgmLoopTimer);
+      this.bgmLoopTimer = null;
+    }
+  }
 
   setBgmLoop(loop: boolean) {
     this.bgmLoop = loop;
-    if (this.bgmEl) this.bgmEl.loop = loop;
+    if (this.bgmEl) {
+      const hasCustom = this.hasCustomLoop(this.bgmLoopOpts);
+      this.bgmEl.loop = loop && !hasCustom;
+    }
+  }
+
+  private hasCustomLoop(opts?: { loopStart?: number; loopEnd?: number } | null): boolean {
+    if (!opts) return false;
+    return (
+      (typeof opts.loopStart === 'number' && opts.loopStart > 0) ||
+      (typeof opts.loopEnd === 'number' && opts.loopEnd > 0)
+    );
   }
 
   private ensureContext(): AudioContext | null {
@@ -64,12 +84,14 @@ class AudioManager {
     osc.stop(ctx.currentTime + durationSec);
   }
 
-  /** 双轨交叉淡入淡出：旧曲淡出、新曲淡入，避免硬切 */
-  playBgm(asset: string, fadeMs = 900) {
+  /** 双轨交叉淡入淡出：旧曲淡出、新曲淡入，支持自定义 loopStart / loopEnd（秒）无缝循环 */
+  playBgm(asset: string, fadeMs = 900, loopOpts?: { loopStart?: number; loopEnd?: number }) {
     if (this.currentBgmAsset === asset) return;
     const prev = this.bgmEl;
     const prevVol = prev ? prev.volume : 0;
     this.currentBgmAsset = asset;
+    this.bgmLoopOpts = loopOpts ?? null;
+    this.clearBgmLoopWatcher();
 
     if (this.bgmFadeTimer !== null) {
       clearInterval(this.bgmFadeTimer);
@@ -94,8 +116,30 @@ class AudioManager {
     }
 
     const audio = new Audio(assetUrl(asset));
-    audio.loop = this.bgmLoop;
+    const hasCustom = this.hasCustomLoop(loopOpts);
+    const loopStart = Math.max(0, loopOpts?.loopStart ?? 0);
+    const loopEnd = typeof loopOpts?.loopEnd === 'number' && loopOpts.loopEnd > loopStart ? loopOpts.loopEnd : null;
+    audio.loop = this.bgmLoop && !hasCustom;
     audio.volume = 0;
+
+    if (hasCustom) {
+      // 高频轮询 loopEnd 并在曲尾回跳至 loopStart，跳过前奏实现无缝循环
+      audio.addEventListener('ended', () => {
+        if (this.bgmEl === audio && this.bgmLoop) {
+          audio.currentTime = loopStart;
+          audio.play().catch(() => {});
+        }
+      });
+      if (loopEnd !== null) {
+        this.bgmLoopTimer = window.setInterval(() => {
+          if (this.bgmEl !== audio || !this.bgmLoop) return;
+          if (audio.currentTime >= loopEnd - 0.025) {
+            audio.currentTime = loopStart;
+          }
+        }, 20);
+      }
+    }
+
     audio.play().catch(() => {});
     this.bgmEl = audio;
     this.fadingBgmEl = prev;
@@ -122,6 +166,8 @@ class AudioManager {
 
   stopBgm(fadeMs = 600) {
     this.currentBgmAsset = null;
+    this.bgmLoopOpts = null;
+    this.clearBgmLoopWatcher();
     if (this.mockBgmTimer !== null) {
       clearInterval(this.mockBgmTimer);
       this.mockBgmTimer = null;

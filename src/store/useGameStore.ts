@@ -7,6 +7,7 @@ import {
   START_SCENE_ID,
   cgIdOfAsset,
   chapterOf,
+  getBgmLoopPoints,
   realGallery,
   realScenes
 } from '../data/realData';
@@ -244,7 +245,12 @@ function executeUntilInteractive(
       idx++;
     } else if (cmd.type === 'bgm') {
       currentBgm = cmd.asset;
-      audioManager.playBgm(cmd.asset, cmd.fadeInMs ?? 900);
+      const metaLoop = getBgmLoopPoints(cmd.asset);
+      const loopOpts =
+        cmd.loopStart !== undefined || cmd.loopEnd !== undefined
+          ? { loopStart: cmd.loopStart, loopEnd: cmd.loopEnd }
+          : metaLoop;
+      audioManager.playBgm(cmd.asset, cmd.fadeInMs ?? 900, loopOpts);
       idx++;
     } else if (cmd.type === 'bgm_stop') {
       currentBgm = null;
@@ -669,7 +675,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
     }
 
-    if (bgm) audioManager.playBgm(bgm);
+    if (bgm) audioManager.playBgm(bgm, 900, getBgmLoopPoints(bgm));
     else audioManager.stopBgm();
 
     const targetCmd = scene.commands[targetIdx] as Extract<ScriptCommand, { type: 'dialogue' }>;
@@ -737,7 +743,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     audioManager.stopVoice();
     if (saveData.currentBgm) {
-      audioManager.playBgm(saveData.currentBgm);
+      audioManager.playBgm(saveData.currentBgm, 900, getBgmLoopPoints(saveData.currentBgm));
     } else {
       audioManager.stopBgm();
     }
