@@ -26,7 +26,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
  */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT = path.resolve(HERE, '..');
+const PROJECT = path.resolve(HERE, '..', '..');
 
 /** PowerShell 参数里的路径要包成单引号，内部单引号翻倍 */
 function pshellQuote(s) {
@@ -335,7 +335,7 @@ for (const f of ['boot.log', 'stderr1.log', 'stderr2.log', 'boot-stderr.log', 'b
 //    证书由 tools/sign-app.ps1 创建/复用，并装进 CurrentUser\Root + TrustedPublisher。
 //    失败不致命：未签名的包仍能跑，只是首次启动会弹提示。
 try {
-  const ps = path.join('tools', 'sign-app.ps1');
+  const ps = path.join(HERE, 'sign-app.ps1');
   if (fs.existsSync(ps)) {
     // spawnSync 直接传 argv，不需要再包引号（包了反而变成带引号的字面路径）
     const r = spawnSync(

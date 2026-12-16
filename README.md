@@ -20,6 +20,7 @@
 
 ```bash
 npm install
+npm run post:all   # 通用后处理：文本净化 → 双语统计 → 生成索引 → 素材 404 扫描
 npm run build      # 当前为空白占位模板，开箱零错误通过
 npm run dev        # 本地预览
 npm run package    # 打包 Windows 便携版
@@ -29,8 +30,11 @@ npm run package    # 打包 Windows 便携版
 
 | 路径 | 职责 |
 | --- | --- |
-| `src/` | 通用播放引擎（舞台 / 状态机 / 音频 / UI 组件 / 占位模板 `src/data/real/`） |
+| `src/` | 引擎无关播放层（所有作品差异项均收拢于 `src/data/real/meta.json`） |
 | `electron/` | 主进程（固定端口 + 便携目录）与静态/存档服务（`/api/storage/*`） |
-| `tools/` | 解包、脚本解析、素材处理、截图验证与 Windows 打包脚本 |
+| `tools/adapters/` | 按原版引擎分目录（`packdat/`、`ig-iga/`、`nexas/`），只负责解包与转 `SceneScript` JSON |
+| `tools/pipeline/` | 引擎无关通用后处理（`sanitize-text` / `align-bilingual` / `build-indexes` / `check-assets`） |
+| `tools/media/` | 通用素材转码（BMP→PNG、泛洪去黑底、CP932/GBK 码表） |
+| `tools/release/` | 通用验收与 Windows 便携打包（`package-win` / `sign-app` / `verify-package` / `cdp-shot`） |
 | `docs/` | `NEXT_GAME.md`、`PORTING_GUIDE.md`、`PITFALLS.md` 及历作归档 |
 | `public/assets/` | 运行时素材目录（已 `.gitignore`） |

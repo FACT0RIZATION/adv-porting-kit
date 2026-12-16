@@ -30,12 +30,11 @@ npm run dev     # 本地预览占位模板
 5. **Windows 打包硬约束**：运行时 exe 不能叫 `electron.exe`；`--no-sandbox --disable-gpu-sandbox` 由 C# 启动器外层传入并清 `ELECTRON_RUN_AS_NODE`；`.ps1`/含非 GBK 字符的 `.cs` 必须带 UTF-8 BOM；打包后注意排查目录 `Low Mandatory Level` 与 `Zone.Identifier`（`PORTING_GUIDE.md` §10）。
 6. **编码纪律**：禁止用 PowerShell `Get-Content / Set-Content` 改写 UTF-8 源码。
 
-## 5. 核心工具索引（`tools/`）
+## 5. `tools/` 分层索引（引擎适配器 + 通用后处理）
 
-| 类别 | 脚本 |
+| 目录 | 职责 |
 | --- | --- |
-| 解包 | `unpack-packdat.mjs`（PACKDAT/2）、`unpack-iga.mjs`（IGA0）、`nexas-pac.mjs`（NeXAS） |
-| 剧本解析 | `parse-script-v2.mjs`（u16）、`parse-igscript.mjs`（u8）、`parse-frif2.mjs`（IG u16）、`probe-ops.mjs` / `learn-ops.mjs` / `merge-scenes.mjs` |
-| 数据装配 | `build-real-data.mjs`、`build-translations.mjs`、`jp-pipeline.mjs`（及各作参考 `build-*-data.mjs`） |
-| 素材处理 | `convert-bmp.ps1` / `bmp-to-png.mjs`、`alpha-key.ps1` / `png-alpha.mjs`、`gen-codepage.ps1` |
-| 验证打包 | `cdp-shot.mjs`、`cdp-attach.mjs`、`package-win.mjs`、`sign-app.ps1`、`verify-package.mjs`、`reset-for-next-game.mjs` |
+| `tools/adapters/<engine>/` | **只做解包 + 转标准 `SceneScript` JSON**（已内置 `packdat/`、`ig-iga/`、`nexas/`，新引擎新增子目录即可） |
+| `tools/pipeline/` | **引擎无关通用后处理**（只认 `scenes/*.json` + `meta.json`）：`sanitize-text.mjs`（剥离补丁声明 + 繁简统一）、`align-bilingual.mjs`（双语统计）、`build-indexes.mjs`（自动生成 `index/flowchart/gallery`）、`check-assets.mjs`（全量素材 404 扫描）；一键 `npm run post:all` |
+| `tools/media/` | 通用素材转换与码表：`convert-bmp.ps1` / `bmp-to-png.mjs`、`alpha-key.ps1` / `png-alpha.mjs`、`gen-codepage.ps1` / `cp932.json` / `gbk.json` |
+| `tools/release/` | 通用打包与验收：`package-win.mjs`、`sign-app.ps1`、`verify-package.mjs`、`cdp-shot.mjs`、`cdp-attach.mjs`、`static-server.mjs`、`reset-for-next-game.mjs` |

@@ -5,11 +5,14 @@
       "sceneId": "0000",
       "title_zh": "占位场景 · 模板就绪",
       "title_jp": "プレースホルダーシーン",
-      "summary_zh": "按 docs/NEXT_GAME.md 接入目标作品脚本与素材即可运行。",
-      "summary_jp": "adv-porting-kit テンプレート",
+      "summary_zh": "这是 adv-porting-kit 的空白模板起点。按 docs/NEXT_GAME.md 接入目标作品脚本与素材即可运行。",
+      "summary_jp": "adv-porting-kit のテンプレート初期状態です。",
       "route": "common",
       "nodeType": "start",
-      "position": { "x": 0, "y": 0 },
+      "position": {
+        "x": 0,
+        "y": 0
+      },
       "dialogues": 1
     }
   ],
