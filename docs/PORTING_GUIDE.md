@@ -1,8 +1,7 @@
-# Noesis 系 Galgame 现代引擎移植流程手册
+# 老式 Galgame 现代引擎移植手册
 
-> 适用对象：Noesis（另名 Noesis / ノエシス）出品的 ADV 作品，特征为 `PACKDAT.2` 打包的 `.s` 文本脚本、BMP 位图素材、OGG 音频、800×600 舞台。
-> 本手册以《フリフレ》(2009) 的一次完整移植为蓝本，记录了**能跑通的命令、真实的字节格式、以及所有踩过的坑**，目标是换一部同社作品时按章节顺序执行即可得到同等效果。
-> 配套工程：`free-friend-remake/`（React 19 + TypeScript + PixiJS 8 + Zustand 5 + @xyflow/react 12 + Electron 33）。
+> 架构说明：播放层（`src/` + `electron/`）与原版引擎完全解耦，仅消费标准 `SceneScript` JSON 与 PNG/OGG 素材，适用于任意老式 Galgame 引擎；解包与字节码章节以已跑通的 6 部作品（Noesis / IG Studio / F&C / Innocent Grey）为实战蓝本。
+> 技术栈：React 19 + TypeScript + PixiJS 8 + Zustand 5 + `@xyflow/react` 12 + Electron 33。
 
 ---
 

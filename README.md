@@ -1,40 +1,36 @@
-# ADV 移植工具包（Noesis 系列作品通用）
+# ADV Porting Kit
 
-一套把老式 Windows Galgame（`PACKDAT.2` 打包 + 二进制 `.s` 脚本 + 800×600 素材）
-接进现代 Web 桌面端播放框架的引擎与管线。已用《フリフレ》(2009) 完整跑通并交付。
+引擎无关的现代双语视觉小说播放框架与老式 Galgame 移植管线（React 19 + TypeScript + PixiJS 8 + Zustand + `@xyflow/react` + Electron 33）。已在 6 部跨引擎作品（Noesis / IG Studio / F&C / Innocent Grey，4:3 与 16:9）上验证并交付。
 
-**接手者先读 [`START-HERE.md`](START-HERE.md)，接新作读 [`docs/NEXT_GAME.md`](docs/NEXT_GAME.md)。**
+> 接手入门：[`START-HERE.md`](START-HERE.md) ｜ 接入新作：[`docs/NEXT_GAME.md`](docs/NEXT_GAME.md) ｜ 原理与踩坑：[`docs/PORTING_GUIDE.md`](docs/PORTING_GUIDE.md)
 
-## 能力
+## 架构与适用范围
 
-- **中日双语同屏**：上下两行，可切「仅中 / 仅日 / 日在上」，Backlog 同样双语并可单句重放语音
-- **树状剧情流程图**：React Flow，可拖拽缩放，已读解锁、未读锁定，点击任意节点带 flag 跳转
-- **现代 ADV 标配**：快进（含未读）/ 自动播放 / 隐藏 UI / 滚轮推进（Backlog 滚到底即关闭）/ 多页多槽存档（自动截缩略图）/ CG 鉴赏（差分循环）/ BGM 播放器 / 四路音量与单角色静音
-- **原版规格**：800×600 不重绘不超分，等比例 letterbox；立绘表情切换走 crossfade + tween
-- **二进制剧本管线**：解包 → opcode 解析 → 素材转换 → 去黑底 → 路线/流程图生成 → 中日对齐，一键 `npm run pipeline`
-- **Windows 打包**：双击即玩，含 C# 启动器、三处日志与完整性自检
+- **播放层（`src/` + `electron/`）——引擎无关**：只消费标准 `src/data/real/*.json`（见 `src/types/script.ts`）与 `public/assets/{bg,chara,bgm,se,voice}/` 下的 PNG / OGG。**任意老式 Galgame 引擎**（Kirikiri/KAG、BGI、Artemis、CatSystem2、RealLive/Siglus、NeXAS 等）只要提供对应的「解包 + 剧本转 `SceneScript` JSON」脚本即可直接复用整套播放器与打包管线。
+- **管线层（`tools/`）——按原版引擎插拔**：已内置 `PACKDAT`/`PACKDAT.2`、`IGA0`、u8/u16 `.s` 脚本解析、NeXAS 实验工具、BMP→PNG、泛洪去黑底、无头 Edge 截图验收与 Windows 便携打包。
 
-## 一分钟上手
+## 核心能力
+
+- **双语同屏**：中上日下 / 日上中下 / 仅中 / 仅日即时切换，Backlog 同步双语。
+- **柚子社风流程图**：三态矢量节点 + 自动树排 + 6 套内置主题（`meta.json` 配置 `flowchartTheme`），支持大图 Canvas 渲染与按日历/路线分页。
+- **现代 ADV 交互**：右键可配（设置 / 流程图 / 隐藏 UI）且任意弹窗右键返回；Backlog 单句回跳并还原画面/BGM；16ms 极速 Skip 与精准已读边界；多立绘同位自动避让与防幽灵；长 SE 实时音量与切句停止。
+- **便携存储与打包**：存档/设置/进度原子落盘至游戏根目录 `save/{saves,config,progress}.json`；Electron 33 + 固定本地端口 + C# 启动器一键打包。
+
+## 快速开始
 
 ```bash
-npm run build      # 通过（当前是占位数据）
-npm start          # 起窗口
-npm run pipeline   # 跑整条素材/剧本管线（需要先把新作解包目录放进来）
-npm run package    # 打包成 exe
+npm install
+npm run build      # 当前为空白占位模板，开箱零错误通过
+npm run dev        # 本地预览
+npm run package    # 打包 Windows 便携版
 ```
 
 ## 目录
 
-| 路径 | 内容 |
+| 路径 | 职责 |
 | --- | --- |
-| `src/` | 引擎（types / data / store / stage / components / audio） |
-| `tools/` | 15 个管线与验证脚本 |
-| `electron/` | Electron 壳 + 本地静态服务器 |
-| `docs/` | `NEXT_GAME.md`（7 步）、`PORTING_GUIDE.md`（13 章机制与坑表）、上一部作品的归档说明 |
-| `public/assets/` | 素材目录（bg / chara / se / bgm / voice，现在为空） |
-| `shots/` | 上一部作品的 10 张截图，作为新作的目标画质基准 |
-
-## 技术栈
-
-React 18 · TypeScript · Vite · PixiJS 8 · React Flow · Electron 33。
-Node 20+ / npm 10+；Windows（打包脚本用 csc.exe，Windows 自带，无需 VS）。
+| `src/` | 通用播放引擎（舞台 / 状态机 / 音频 / UI 组件 / 占位模板 `src/data/real/`） |
+| `electron/` | 主进程（固定端口 + 便携目录）与静态/存档服务（`/api/storage/*`） |
+| `tools/` | 解包、脚本解析、素材处理、截图验证与 Windows 打包脚本 |
+| `docs/` | `NEXT_GAME.md`、`PORTING_GUIDE.md`、`PITFALLS.md` 及历作归档 |
+| `public/assets/` | 运行时素材目录（已 `.gitignore`） |
