@@ -16,7 +16,7 @@ import '@xyflow/react/dist/style.css';
 import '../styles/flow-edge.css';
 import { assetUrl } from '../engine/assetUrl';
 import type { FlowchartNode, RouteId, SceneScript } from '../types/script';
-import { GAME_META, ROUTE_LABELS, getScene, realFlowchart, realGallery } from '../data/realData';
+import { GAME_META, getRouteMeta, getScene, realFlowchart, realGallery } from '../data/realData';
 import { useGameStore } from '../store/useGameStore';
 
 export type YuzuThemeId = 'crimson' | 'plum' | 'azure' | 'sunset' | 'emerald' | 'amethyst';
@@ -912,7 +912,7 @@ export function FlowchartModal() {
               className={routeFilter === r ? 'active' : ''}
               onClick={() => setRouteFilter(r)}
             >
-              {ROUTE_LABELS[r].zh}
+              {getRouteMeta(r).zh}
             </button>
           ))}
         </div>
@@ -965,7 +965,7 @@ export function FlowchartModal() {
           {selected && (
             <div className="flow-inspector yuzu-flow-inspector">
               <div className="flow-insp-route">
-                {ROUTE_LABELS[selected.route].zh} / {ROUTE_LABELS[selected.route].jp}
+                {getRouteMeta(selected.route).zh} / {getRouteMeta(selected.route).jp}
               </div>
               <h3>{selected.unlocked ? selected.title_zh : '未解锁节点'}</h3>
               <p className="flow-insp-jp">

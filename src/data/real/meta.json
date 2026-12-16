@@ -1,7 +1,16 @@
 {
+  "gameId": "adv_port_template",
   "title_zh": "ADV Porting Kit",
   "title_jp": "現代ビジュアルノベル移植キット",
   "subtitle": "Bilingual ADV Engine · Yuzusoft-Style Flowchart Edition",
-  "footer": "模板占位数据 · 接入新作请先阅读 docs/NEXT_GAME.md",
-  "flowchartTheme": "crimson"
+  "footer": "模板占位数据 · 接入新作只需替换 src/data/real/ 与 public/assets/",
+  "resolution": { "width": 800, "height": 600 },
+  "startSceneId": "0000",
+  "titleBg": "",
+  "flowchartTheme": "crimson",
+  "cgPattern": "^((?:e\\d{3}|ev_[0-9a-z_]+|cg_[0-9a-z_]+))",
+  "routes": {
+    "common": { "zh": "共通线", "jp": "共通ルート", "color": "#8ea3c4" }
+  },
+  "characters": {}
 }

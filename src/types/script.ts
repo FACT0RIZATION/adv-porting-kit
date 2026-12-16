@@ -2,7 +2,36 @@ export type LanguageDisplayMode = 'bilingual_zh_top' | 'bilingual_jp_top' | 'zh_
 
 export type SpritePosition = 'left' | 'center' | 'right' | 'far_left' | 'far_right';
 
-export type RouteId = 'common' | 'a' | 'b' | 'c' | 'd';
+export type RouteId = string;
+
+export interface RouteMeta {
+  zh: string;
+  jp: string;
+  color: string;
+}
+
+export interface GameMetaConfig {
+  /** 作品唯一标识（用于 localStorage 键前缀，避免不同作品串档） */
+  gameId?: string;
+  title_zh?: string;
+  title_jp?: string;
+  subtitle?: string;
+  footer?: string;
+  /** 原版舞台逻辑分辨率（动态驱动 Pixi 画布与 CSS 比例容器） */
+  resolution?: { width: number; height: number };
+  /** 覆盖 index.json 的默认起始场景 ID */
+  startSceneId?: string;
+  /** 标题画面背景图路径（相对于 assets/，如 "system/title_logo.png"） */
+  titleBg?: string;
+  /** 柚子社流程图主题：crimson | plum | azure | sunset | emerald | amethyst */
+  flowchartTheme?: string;
+  /** 事件 CG 资源文件名匹配正则（第一捕获组作为 cgId） */
+  cgPattern?: string;
+  /** 路线显示标签与配色 */
+  routes?: Record<string, RouteMeta>;
+  /** 带语音的角色字典（供设置页单角色静音列表使用） */
+  characters?: Record<string, { zh: string; jp: string }>;
+}
 
 export interface BilingualText {
   jp: string;

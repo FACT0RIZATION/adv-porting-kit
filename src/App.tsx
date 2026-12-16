@@ -9,6 +9,7 @@ import { FlowchartModal } from './components/FlowchartModal';
 import { GalleryModal } from './components/GalleryModal';
 import { ConfigModal } from './components/ConfigModal';
 import { chapterOf, GAME_META } from './data/realData';
+import { assetUrl } from './engine/assetUrl';
 
 export function App() {
   const {
@@ -59,10 +60,15 @@ export function App() {
   }, [saves]);
 
   useEffect(() => {
-    // 调试出口：控制台可用 __furifure.getState() 查看/导出存档状态
-    (window as unknown as { __furifure?: unknown }).__furifure = {
-      getState: () => useGameStore.getState()
-    };
+    // 动态同步页面标题与舞台分辨率 CSS 变量（由 meta.json 驱动）
+    document.title = GAME_META.title_zh || GAME_META.title_jp || 'ADV Porting Kit';
+    document.documentElement.style.setProperty('--stage-w', String(GAME_META.resolution.width));
+    document.documentElement.style.setProperty('--stage-h', String(GAME_META.resolution.height));
+    // 调试出口：控制台可用 __advKit.getState()（兼容 __furifure）查看/导出状态
+    const dbg = { getState: () => useGameStore.getState() };
+    const win = window as unknown as { __advKit?: unknown; __furifure?: unknown };
+    win.__advKit = dbg;
+    win.__furifure = dbg;
   }, []);
 
   useEffect(() => {
@@ -214,7 +220,14 @@ export function App() {
       >
         {screen === 'title' ? (
           <div className="title-screen">
-            <div className="title-bg" />
+            <div
+              className="title-bg"
+              style={
+                GAME_META.titleBg
+                  ? { backgroundImage: `url(${assetUrl(GAME_META.titleBg)})` }
+                  : undefined
+              }
+            />
             <div className="title-vignette" />
             <div className="title-logo">
               <h1>{GAME_META.title_jp}</h1>

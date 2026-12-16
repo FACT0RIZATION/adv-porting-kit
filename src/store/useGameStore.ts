@@ -3,6 +3,7 @@ import type { ChoiceOption, SceneScript, ScriptCommand } from '../types/script';
 import type { ActiveSprite, BacklogEntry, GameConfig, SaveSlotData } from '../types/game';
 import { audioManager } from '../engine/audioManager';
 import {
+  GAME_META,
   START_SCENE_ID,
   cgIdOfAsset,
   chapterOf,
@@ -10,9 +11,10 @@ import {
   realScenes
 } from '../data/realData';
 
-const STORAGE_SAVES_KEY = 'furifure_saves_v3';
-const STORAGE_CONFIG_KEY = 'furifure_config_v3';
-const STORAGE_READ_KEY = 'furifure_read_v3';
+const STORAGE_PREFIX = GAME_META.gameId;
+const STORAGE_SAVES_KEY = `${STORAGE_PREFIX}_saves_v3`;
+const STORAGE_CONFIG_KEY = `${STORAGE_PREFIX}_config_v3`;
+const STORAGE_READ_KEY = `${STORAGE_PREFIX}_read_v3`;
 
 const DEFAULT_CONFIG: GameConfig = {
   languageMode: 'bilingual_zh_top',

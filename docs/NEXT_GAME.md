@@ -73,14 +73,15 @@ pwsh -File tools/alpha-key.ps1 -Dir public/assets/chara
 
 ---
 
-## 4. 路线表与章节元数据
+## 4. 作品配置与章节元数据（`src/` 零改动）
+
+换任何引擎的新作都不需要改 `src/` 下的代码，全部配置收拢在 `src/data/real/meta.json`：
 
 | 文件 | 改什么 |
 | --- | --- |
-| `src/data/real/meta.json` | 标题画面文案 + 流程图主题：`title_jp`、`title_zh`、`subtitle`、`footer`、`flowchartTheme`（可选 `crimson/plum/azure/sunset/emerald/amethyst`，见 `PORTING_GUIDE.md` §14.3） |
+| `src/data/real/meta.json` | `gameId`（存储前缀）、`title_zh/title_jp/subtitle/footer`、`resolution`（`{width,height}` 动态驱动 Pixi 与 CSS 比例）、`startSceneId`、`titleBg`、`flowchartTheme`（6 主题）、`cgPattern`、`routes`（任意路线表）、`characters`（语音静音表） |
 | `tools/build-real-data.mjs` | `CHAPTERS`（每个 sceneId 的中日标题 + 简介 + 所属路线） |
 | `src/data/real/chapters.json` | 由上一步生成，一般不用手改 |
-| `src/types/script.ts` | `RouteId` 联合类型，按新作的路线改（本作是 4 女主 + 堕落篇） |
 
 选项分支不需要手工标注：解析器从「一个场景末尾有多条 jump」推断出 choice，
 运行时按 `flowchart.json` 里 branch 节点的出边顺序配对文案（`PORTING_GUIDE.md` §4.3）。

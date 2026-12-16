@@ -3,7 +3,15 @@ import chaptersJson from './real/chapters.json';
 import flowchartJson from './real/flowchart.json';
 import galleryJson from './real/gallery.json';
 import metaJson from './real/meta.json';
-import type { FlowchartData, FlowchartNode, GalleryData, RouteId, SceneScript } from '../types/script';
+import type {
+  FlowchartData,
+  FlowchartNode,
+  GalleryData,
+  GameMetaConfig,
+  RouteId,
+  RouteMeta,
+  SceneScript
+} from '../types/script';
 
 interface ChapterMeta {
   title_zh: string;
@@ -16,6 +24,7 @@ interface ChapterMeta {
 const CHAPTERS = chaptersJson as Record<string, ChapterMeta>;
 const GALLERY = galleryJson as unknown as GalleryData;
 const INDEX = indexJson as { start: string; scenes: string[]; endings: string[] };
+const RAW_META = metaJson as GameMetaConfig;
 
 const rawModules = import.meta.glob<{ default: SceneScript }>('./real/scenes/*.json', {
   eager: true
@@ -75,30 +84,44 @@ for (const [path, mod] of Object.entries(rawModules)) {
   SCENE_MAP.set(scene.id, normalizeScene(scene));
 }
 
-export const START_SCENE_ID = INDEX.start;
-export const ENDING_IDS = INDEX.endings;
+const DEFAULT_ROUTES: Record<string, RouteMeta> = {
+  common: { zh: '共通线', jp: '共通ルート', color: '#8ea3c4' }
+};
 
-/** 标题画面与流程图主题配置：换作品只改 src/data/real/meta.json */
+/** 作品全部可配置项的单一真相源：换新作只需改 src/data/real/meta.json，不碰 src/ */
 export const GAME_META = (() => {
-  const raw = metaJson as {
-    title_zh?: string;
-    title_jp?: string;
-    subtitle?: string;
-    footer?: string;
-    flowchartTheme?: string;
-  };
   const sceneCount = INDEX.scenes.length;
   const cgCount = (GALLERY.cgs ?? []).length;
+  const width = Number(RAW_META.resolution?.width) > 0 ? Number(RAW_META.resolution?.width) : 800;
+  const height = Number(RAW_META.resolution?.height) > 0 ? Number(RAW_META.resolution?.height) : 600;
+  const gameId = (RAW_META.gameId || 'adv_port').replace(/[^a-zA-Z0-9_-]/g, '_');
+
   return {
-    title_zh: raw.title_zh || 'ADV Porting Kit',
-    title_jp: raw.title_jp || '移植工具包',
-    subtitle: raw.subtitle || 'Bilingual ADV Engine · Flowchart Edition',
+    gameId,
+    title_zh: RAW_META.title_zh || 'ADV Porting Kit',
+    title_jp: RAW_META.title_jp || '移植工具包',
+    subtitle: RAW_META.subtitle || 'Bilingual ADV Engine · Flowchart Edition',
     footer:
-      raw.footer ||
-      `原版美术 · ${sceneCount} 场景 · ${INDEX.endings.length} 结局 · ${cgCount} 组事件CG`,
-    flowchartTheme: raw.flowchartTheme
+      RAW_META.footer ||
+      `原版 ${width}×${height} 美术 · ${sceneCount} 场景 · ${INDEX.endings.length} 结局 · ${cgCount} 组事件CG`,
+    resolution: { width, height },
+    startSceneId: RAW_META.startSceneId || INDEX.start,
+    titleBg: RAW_META.titleBg || '',
+    flowchartTheme: RAW_META.flowchartTheme || 'crimson',
+    cgPattern: RAW_META.cgPattern || '^((?:e\\d{3}|ev_[0-9a-z_]+|cg_[0-9a-z_]+))',
+    routes: { ...DEFAULT_ROUTES, ...(RAW_META.routes ?? {}) },
+    characters: RAW_META.characters ?? {}
   };
 })();
+
+export const START_SCENE_ID = GAME_META.startSceneId;
+export const ENDING_IDS = INDEX.endings;
+export const ROUTE_LABELS: Record<string, RouteMeta> = GAME_META.routes;
+export const characterNames: Record<string, { zh: string; jp: string }> = GAME_META.characters;
+
+export function getRouteMeta(routeId: RouteId): RouteMeta {
+  return ROUTE_LABELS[routeId] ?? { zh: routeId, jp: routeId, color: '#8ea3c4' };
+}
 
 export const realScenes: SceneScript[] = [...SCENE_MAP.values()];
 
@@ -157,21 +180,16 @@ export function chapterOf(sceneId: string) {
   return CHAPTER_OF_SCENE(sceneId);
 }
 
-/** 换作品时按目标游戏的事件 CG 命名规则调整正则 */
+const CG_REGEX = (() => {
+  try {
+    return new RegExp(GAME_META.cgPattern, 'i');
+  } catch {
+    return /^((?:e\d{3}|ev_[0-9a-z_]+|cg_[0-9a-z_]+))/i;
+  }
+})();
+
 export function cgIdOfAsset(asset: string): string | null {
   const base = asset.split('/').pop() ?? '';
-  const m = /^((?:e\d{3}|ev_[0-9a-z_]+|cg_[0-9a-z_]+))/i.exec(base);
-  return m ? m[1].toLowerCase() : null;
+  const m = CG_REGEX.exec(base);
+  return m ? (m[1] ?? m[0]).toLowerCase() : null;
 }
-
-/** 换作品时按目标游戏实际路线改标签 */
-export const ROUTE_LABELS: Record<RouteId, { zh: string; jp: string; color: string }> = {
-  common: { zh: '共通线', jp: '共通ルート', color: '#8ea3c4' },
-  a: { zh: 'A 线', jp: 'A ルート', color: '#f06d8d' },
-  b: { zh: 'B 线', jp: 'B ルート', color: '#6fc2a8' },
-  c: { zh: 'C 线', jp: 'C ルート', color: '#c58bd8' },
-  d: { zh: 'D 线', jp: 'D ルート', color: '#e0a15c' }
-};
-
-/** 换作品时填入各带语音角色的 charaId 与显示名（供设置页单角色静音使用） */
-export const characterNames: Record<string, { zh: string; jp: string }> = {};

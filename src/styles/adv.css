@@ -23,12 +23,12 @@ html, body, #root {
   background: radial-gradient(circle at center, #181b28 0%, #090a0f 100%);
 }
 
-/* 4:3 Letterbox / Pillarbox container preserving original 800x600 aspect ratio */
+/* Dynamic aspect-ratio letterbox/pillarbox container driven by meta.json resolution */
 .stage-frame {
   position: relative;
-  width: min(100vw, calc(100vh * 4 / 3));
-  height: min(100vh, calc(100vw * 3 / 4));
-  aspect-ratio: 4 / 3;
+  width: min(100vw, calc(100vh * var(--stage-w, 800) / var(--stage-h, 600)));
+  height: min(100vh, calc(100vw * var(--stage-h, 600) / var(--stage-w, 800)));
+  aspect-ratio: var(--stage-w, 800) / var(--stage-h, 600);
   background: #0b0c12;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
   overflow: hidden;

@@ -4,20 +4,18 @@ import type { ActiveSprite } from '../types/game';
 import type { SpritePosition } from '../types/script';
 import { useGameStore } from '../store/useGameStore';
 import { assetUrl } from '../engine/assetUrl';
+import { GAME_META } from '../data/realData';
 
-/**
- * 舞台逻辑分辨率 = 本作素材规格（フリフレ２ 为 800×600，4:3）。
- * 换作品时这两个常量必须与 public/assets/bg 里背景图的实际尺寸保持一致，否则背景会被拉伸。
- */
-const STAGE_WIDTH = 840;
-const STAGE_HEIGHT = 630;
+/** 舞台逻辑分辨率由 src/data/real/meta.json 的 resolution 动态驱动 */
+const STAGE_WIDTH = GAME_META.resolution.width;
+const STAGE_HEIGHT = GAME_META.resolution.height;
 
 const POSITION_X: Record<SpritePosition, number> = {
-  far_left: 130,
-  left: 230,
-  center: 400,
-  right: 570,
-  far_right: 670
+  far_left: Math.round(STAGE_WIDTH * 0.16),
+  left: Math.round(STAGE_WIDTH * 0.28),
+  center: Math.round(STAGE_WIDTH * 0.5),
+  right: Math.round(STAGE_WIDTH * 0.72),
+  far_right: Math.round(STAGE_WIDTH * 0.84)
 };
 
 function createMockBgTexture(asset: string): Texture {
