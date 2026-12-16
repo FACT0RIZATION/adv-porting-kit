@@ -1,0 +1,21 @@
+{
+  "id": "0000",
+  "title_zh": "占位场景 · 模板就绪",
+  "title_jp": "プレースホルダーシーン",
+  "route": "common",
+  "commands": [
+    {
+      "id": "0000_d001",
+      "type": "bg",
+      "asset": "mock://sunset"
+    },
+    {
+      "id": "0000_d002",
+      "type": "dialogue",
+      "speaker_zh": "系统",
+      "speaker_jp": "システム",
+      "text_zh": "ADV Porting Kit 引擎模板已就绪。请按 docs/NEXT_GAME.md 导入作品脚本与素材。",
+      "text_jp": "ADV Porting Kit の準備が完了しました。docs/NEXT_GAME.md に従って作品データを導入してください。"
+    }
+  ]
+}

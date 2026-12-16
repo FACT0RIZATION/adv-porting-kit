@@ -1,0 +1,468 @@
+/* =========================================================================
+ * 柚子社风（Yuzusoft 系）多主题剧情流程图样式
+ * 通过 data-yuzu-theme="crimson|plum|azure|sunset|emerald|amethyst" 切换主题色
+ * ========================================================================= */
+
+.flow-edge-canvas {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.yuzu-flow-canvas .react-flow__nodes {
+  z-index: 3 !important;
+}
+
+.yuzu-flow-canvas .react-flow__edges {
+  z-index: 1 !important;
+}
+
+/* 默认主题：crimson（DRACU-RIOT! 经典猩红） */
+.yuzu-flow-backdrop {
+  --yz-accent: #bf151e;
+  --yz-accent-bright: #e03a44;
+  --yz-accent-soft: #ff8e94;
+  --yz-accent-rgb: 196, 26, 36;
+  --yz-glow-rgb: 235, 58, 68;
+  --yz-bg-glow: rgba(130, 22, 32, 0.24);
+  --yz-header-top: rgba(66, 8, 14, 0.94);
+  --yz-header-bot: rgba(28, 4, 8, 0.94);
+  --yz-legend-bg: rgba(20, 5, 8, 0.9);
+  --yz-btn-top: rgba(128, 14, 22, 0.86);
+  --yz-btn-bot: rgba(74, 6, 12, 0.92);
+  --yz-btn-active-top: #a61119;
+  --yz-btn-active-bot: #69050b;
+  --yz-insp-top: rgba(30, 7, 12, 0.96);
+  --yz-insp-bot: rgba(16, 4, 7, 0.97);
+  --yz-text-muted: #c8a2a6;
+  --yz-text-body: #ecdadd;
+  background: rgba(8, 3, 5, 0.72) !important;
+  backdrop-filter: blur(2px);
+}
+
+/* plum：魔女的夜宴 / 绛紫樱红 */
+.yuzu-flow-backdrop[data-yuzu-theme='plum'] {
+  --yz-accent: #c21e78;
+  --yz-accent-bright: #e64ca0;
+  --yz-accent-soft: #ffa0d4;
+  --yz-accent-rgb: 198, 32, 122;
+  --yz-glow-rgb: 232, 72, 160;
+  --yz-bg-glow: rgba(128, 18, 82, 0.26);
+  --yz-header-top: rgba(62, 10, 42, 0.94);
+  --yz-header-bot: rgba(26, 5, 19, 0.94);
+  --yz-legend-bg: rgba(22, 5, 16, 0.9);
+  --yz-btn-top: rgba(122, 18, 76, 0.86);
+  --yz-btn-bot: rgba(70, 8, 44, 0.92);
+  --yz-btn-active-top: #a81868;
+  --yz-btn-active-bot: #66083d;
+  --yz-insp-top: rgba(30, 8, 22, 0.96);
+  --yz-insp-bot: rgba(15, 4, 12, 0.97);
+  --yz-text-muted: #cca2bc;
+  --yz-text-body: #f0dce8;
+}
+
+/* azure：RIDDLE JOKER / 雨恋 · 雨夜深海蓝 */
+.yuzu-flow-backdrop[data-yuzu-theme='azure'] {
+  --yz-accent: #1e74cc;
+  --yz-accent-bright: #4aa3ff;
+  --yz-accent-soft: #96ceff;
+  --yz-accent-rgb: 38, 124, 214;
+  --yz-glow-rgb: 74, 163, 255;
+  --yz-bg-glow: rgba(20, 74, 140, 0.26);
+  --yz-header-top: rgba(10, 32, 62, 0.95);
+  --yz-header-bot: rgba(5, 15, 32, 0.95);
+  --yz-legend-bg: rgba(6, 14, 28, 0.92);
+  --yz-btn-top: rgba(20, 72, 132, 0.86);
+  --yz-btn-bot: rgba(10, 40, 78, 0.92);
+  --yz-btn-active-top: #1c6ec4;
+  --yz-btn-active-bot: #0c3d75;
+  --yz-insp-top: rgba(10, 22, 42, 0.96);
+  --yz-insp-bot: rgba(5, 11, 22, 0.97);
+  --yz-text-muted: #9ebad8;
+  --yz-text-body: #dceaf8;
+}
+
+/* sunset：放課後の先パイ · 黄昏琥珀橙 */
+.yuzu-flow-backdrop[data-yuzu-theme='sunset'] {
+  --yz-accent: #d66816;
+  --yz-accent-bright: #f4923a;
+  --yz-accent-soft: #ffc488;
+  --yz-accent-rgb: 218, 108, 28;
+  --yz-glow-rgb: 244, 146, 58;
+  --yz-bg-glow: rgba(146, 68, 16, 0.26);
+  --yz-header-top: rgba(64, 30, 8, 0.94);
+  --yz-header-bot: rgba(28, 13, 4, 0.94);
+  --yz-legend-bg: rgba(22, 11, 4, 0.92);
+  --yz-btn-top: rgba(138, 66, 14, 0.86);
+  --yz-btn-bot: rgba(82, 36, 6, 0.92);
+  --yz-btn-active-top: #c25c12;
+  --yz-btn-active-bot: #783306;
+  --yz-insp-top: rgba(34, 17, 7, 0.96);
+  --yz-insp-bot: rgba(18, 9, 4, 0.97);
+  --yz-text-muted: #d2b49a;
+  --yz-text-body: #f4e6d8;
+}
+
+/* emerald：マーブル★ブルマ · 翡翠薄荷绿 */
+.yuzu-flow-backdrop[data-yuzu-theme='emerald'] {
+  --yz-accent: #189e76;
+  --yz-accent-bright: #3ad4a4;
+  --yz-accent-soft: #96f0d2;
+  --yz-accent-rgb: 28, 164, 122;
+  --yz-glow-rgb: 58, 212, 164;
+  --yz-bg-glow: rgba(16, 108, 82, 0.25);
+  --yz-header-top: rgba(8, 48, 38, 0.95);
+  --yz-header-bot: rgba(4, 22, 18, 0.95);
+  --yz-legend-bg: rgba(5, 20, 16, 0.92);
+  --yz-btn-top: rgba(18, 104, 78, 0.86);
+  --yz-btn-bot: rgba(9, 58, 44, 0.92);
+  --yz-btn-active-top: #168f6b;
+  --yz-btn-active-bot: #0a523c;
+  --yz-insp-top: rgba(8, 28, 24, 0.96);
+  --yz-insp-bot: rgba(4, 15, 13, 0.97);
+  --yz-text-muted: #9acbb8;
+  --yz-text-body: #dcf4ea;
+}
+
+/* amethyst：CureGirl · 冷冽紫罗兰 */
+.yuzu-flow-backdrop[data-yuzu-theme='amethyst'] {
+  --yz-accent: #743ad0;
+  --yz-accent-bright: #a470f6;
+  --yz-accent-soft: #d2b6ff;
+  --yz-accent-rgb: 122, 64, 214;
+  --yz-glow-rgb: 164, 112, 246;
+  --yz-bg-glow: rgba(78, 36, 146, 0.26);
+  --yz-header-top: rgba(36, 16, 68, 0.95);
+  --yz-header-bot: rgba(16, 7, 32, 0.95);
+  --yz-legend-bg: rgba(14, 7, 26, 0.92);
+  --yz-btn-top: rgba(78, 36, 142, 0.86);
+  --yz-btn-bot: rgba(44, 18, 84, 0.92);
+  --yz-btn-active-top: #6a32c2;
+  --yz-btn-active-bot: #3c1874;
+  --yz-insp-top: rgba(22, 11, 40, 0.96);
+  --yz-insp-bot: rgba(11, 5, 22, 0.97);
+  --yz-text-muted: #b6a6d4;
+  --yz-text-body: #e8e0f6;
+}
+
+.yuzu-flow-panel {
+  background:
+    radial-gradient(ellipse at 50% 24%, var(--yz-bg-glow) 0%, rgba(12, 8, 12, 0.86) 68%, rgba(6, 4, 8, 0.95) 100%) !important;
+  border: 1px solid rgba(var(--yz-accent-rgb), 0.5) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(var(--yz-glow-rgb), 0.24) !important;
+}
+
+.yuzu-flow-header {
+  background: linear-gradient(180deg, var(--yz-header-top) 0%, var(--yz-header-bot) 100%) !important;
+  border-bottom: 2px solid var(--yz-accent) !important;
+  box-shadow: 0 2px 14px rgba(var(--yz-accent-rgb), 0.42);
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+}
+
+.yuzu-flow-header h2 {
+  color: #f8f6fa;
+  font-size: 15px !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.yuzu-flow-header .flow-hint {
+  color: var(--yz-text-muted);
+  margin-left: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.yuzu-flow-header .flow-stats {
+  color: var(--yz-text-body);
+  background: rgba(var(--yz-accent-rgb), 0.28);
+  border: 1px solid rgba(var(--yz-accent-rgb), 0.48);
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.yuzu-flow-header .mini-btn,
+.yuzu-flow-header .close-btn {
+  background: linear-gradient(180deg, var(--yz-btn-top), var(--yz-btn-bot));
+  border: 1px solid rgba(var(--yz-accent-rgb), 0.68);
+  color: #f8f6fa;
+  border-radius: 3px;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: filter 0.14s ease, border-color 0.14s ease;
+}
+
+.yuzu-flow-header .mini-btn:hover,
+.yuzu-flow-header .close-btn:hover {
+  filter: brightness(1.18);
+  border-color: var(--yz-accent-soft);
+}
+
+.yuzu-flow-header .mini-btn.active {
+  background: linear-gradient(180deg, var(--yz-btn-active-top), var(--yz-btn-active-bot));
+  border-color: var(--yz-accent-soft);
+}
+
+.yuzu-flow-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--yz-legend-bg);
+  border-bottom: 1px solid rgba(var(--yz-accent-rgb), 0.35);
+}
+
+.yuzu-flow-legend button {
+  padding: 4px 14px;
+  font-size: 12px;
+  color: var(--yz-text-muted);
+  background: rgba(var(--yz-accent-rgb), 0.14);
+  border: 1px solid rgba(var(--yz-accent-rgb), 0.42);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.yuzu-flow-legend button:hover {
+  color: #ffffff;
+  border-color: var(--yz-accent-bright);
+  background: rgba(var(--yz-accent-rgb), 0.35);
+}
+
+.yuzu-flow-legend button.active {
+  color: #ffffff;
+  background: linear-gradient(180deg, var(--yz-btn-active-top), var(--yz-btn-active-bot));
+  border-color: var(--yz-accent-soft);
+  box-shadow: 0 0 10px rgba(var(--yz-glow-rgb), 0.45);
+}
+
+.yuzu-flow-body {
+  position: relative;
+  background: transparent;
+}
+
+.yuzu-flow-canvas {
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 1px,
+      rgba(0, 0, 0, 0.08) 1px,
+      rgba(0, 0, 0, 0.08) 3px
+    ),
+    radial-gradient(circle at 50% 18%, var(--yz-bg-glow) 0%, rgba(10, 8, 12, 0.56) 62%, rgba(5, 4, 8, 0.84) 100%);
+}
+
+.yuzu-flow-canvas .react-flow__renderer,
+.yuzu-flow-canvas .react-flow {
+  background: transparent !important;
+}
+
+.yuzu-handle {
+  opacity: 0 !important;
+  width: 2px !important;
+  height: 2px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border: none !important;
+  pointer-events: none !important;
+}
+
+.yuzu-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.65));
+  transition: filter 0.14s ease, transform 0.14s ease;
+}
+
+.yuzu-node:hover {
+  filter: drop-shadow(0 0 10px rgba(var(--yz-glow-rgb), 0.7)) brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.yuzu-node.locked {
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+
+.yuzu-node.locked:hover {
+  filter: drop-shadow(0 0 6px rgba(160, 165, 178, 0.4)) brightness(1.08);
+}
+
+.yuzu-node.current {
+  filter: drop-shadow(0 0 12px rgba(255, 212, 108, 0.9)) drop-shadow(0 0 22px rgba(var(--yz-glow-rgb), 0.65));
+}
+
+.yuzu-shape-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.yuzu-node-label {
+  position: relative;
+  z-index: 1;
+  max-width: calc(100% - 44px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.55);
+}
+
+.yuzu-node.locked .yuzu-node-label {
+  color: #9ba0aa;
+}
+
+.yuzu-hub .yuzu-node-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f6f7fa;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.yuzu-option .yuzu-node-label {
+  max-width: calc(100% - 62px);
+  font-size: 13px;
+}
+
+.yuzu-tag {
+  position: absolute;
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.yuzu-tag-start {
+  top: -7px;
+  left: 16px;
+  background: var(--yz-accent);
+  border: 1px solid var(--yz-accent-soft);
+  color: #fff;
+}
+
+.yuzu-tag-end {
+  top: -7px;
+  right: 10px;
+  background: linear-gradient(180deg, #b87c1e, #784c0a);
+  border: 1px solid #ffe08a;
+  color: #fff9e6;
+}
+
+.yuzu-tag-now {
+  bottom: -8px;
+  right: 14px;
+  background: linear-gradient(180deg, #ffd466, #d99416);
+  color: #1f0a04;
+  border: 1px solid #fff0b8;
+  box-shadow: 0 0 8px rgba(255, 206, 98, 0.75);
+}
+
+.yuzu-flow-canvas .react-flow__controls {
+  border: 1px solid rgba(var(--yz-accent-rgb), 0.5);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.yuzu-flow-canvas .react-flow__controls-button {
+  background: var(--yz-header-bot);
+  border-bottom: 1px solid rgba(var(--yz-accent-rgb), 0.35);
+  color: var(--yz-text-body);
+  fill: var(--yz-text-body);
+}
+
+.yuzu-flow-canvas .react-flow__controls-button:hover {
+  background: var(--yz-btn-active-top);
+  color: #ffffff;
+  fill: #ffffff;
+}
+
+.yuzu-flow-inspector {
+  width: 272px;
+  background: linear-gradient(180deg, var(--yz-insp-top) 0%, var(--yz-insp-bot) 100%) !important;
+  border-left: 1px solid rgba(var(--yz-accent-rgb), 0.48) !important;
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.6);
+}
+
+.yuzu-flow-inspector .flow-insp-route {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--yz-accent-soft) !important;
+  border-left: 3px solid var(--yz-accent);
+  padding-left: 8px;
+}
+
+.yuzu-flow-inspector h3 {
+  color: #f8f6fa !important;
+  font-size: 16px !important;
+}
+
+.yuzu-flow-inspector .flow-insp-jp {
+  color: var(--yz-text-muted) !important;
+}
+
+.yuzu-flow-inspector .flow-insp-thumb {
+  width: 100%;
+  border-radius: 3px;
+  border: 1px solid rgba(var(--yz-accent-rgb), 0.55);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+}
+
+.yuzu-flow-inspector .flow-insp-summary {
+  color: var(--yz-text-body) !important;
+}
+
+.yuzu-flow-inspector .flow-insp-summary.jp {
+  color: var(--yz-text-muted) !important;
+  font-size: 12px;
+}
+
+.yuzu-flow-inspector .flow-insp-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--yz-text-muted);
+  border-top: 1px solid rgba(var(--yz-accent-rgb), 0.3);
+  padding-top: 8px;
+}
+
+.yuzu-jump-btn {
+  background: linear-gradient(180deg, var(--yz-btn-active-top) 0%, var(--yz-btn-active-bot) 100%) !important;
+  border: 1px solid var(--yz-accent-bright) !important;
+  border-radius: 3px !important;
+  color: #ffffff !important;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 14px rgba(var(--yz-accent-rgb), 0.45);
+  transition: filter 0.14s ease;
+}
+
+.yuzu-jump-btn:hover {
+  filter: brightness(1.16);
+}

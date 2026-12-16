@@ -1,0 +1,20 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Per-game runtime assets & extracted intermediates (never commit copyrighted game files)
+public/assets/
+unpacked/
+build/
+out/
+tmp/
+shots/
+/save/
+/data/
+.tmp-esbuild/
+_extract/
+_probe/
+_ref/
+*.log
+*.cer

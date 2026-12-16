@@ -1,0 +1,39 @@
+{
+  "name": "adv-porting-kit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "现代视觉小说播放框架 + 老式 Galgame 移植管线（React + Pixi + Electron）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "unpack": "node tools/unpack-packdat.mjs",
+    "convert": "node tools/parse-script-v2.mjs",
+    "data": "node tools/build-real-data.mjs",
+    "jp": "node tools/jp-pipeline.mjs",
+    "translations": "node tools/build-translations.mjs",
+    "assets:png": "powershell -ExecutionPolicy Bypass -File tools/convert-bmp.ps1",
+    "assets:alpha": "powershell -ExecutionPolicy Bypass -File tools/alpha-key.ps1",
+    "pipeline": "npm run unpack && npm run convert && npm run data && npm run jp && npm run assets:png && npm run assets:alpha",
+    "shot": "node tools/cdp-shot.mjs",
+    "package": "node tools/package-win.mjs",
+    "verify:package": "node tools/verify-package.mjs"
+  },
+  "dependencies": {
+    "@xyflow/react": "^12.6.0",
+    "opencc-js": "^1.4.2",
+    "pixi.js": "^8.9.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.4.11",
+    "typescript": "~5.7.2",
+    "vite": "^6.2.0"
+  }
+}
